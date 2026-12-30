@@ -1,0 +1,8 @@
+1 dias do cliente: qua 30/12, qui 31/12, sex 1/1, sáb 2/1, seg 4/1, ter 5/1 | agenda pelo link do zap: AGENDA DO LUIQUE  nenhum pedido ainda
+2 11:00 (ocupado) sem internet aparece livre: false
+3 confirmar sem internet diz: esse horário acabou de sair, escolhe outro
+4 agenda sem internet diz: AGENDA DO LUIQUE ter 29/12 11:00 · Bruno  (79) 99999-0000 ACEITAR ter 29/12 11:30 · Rafa  (79) 99999-0000 ACEITAR ter 29/12 15:00 · Duda  (79) 99999-0000 ACEITAR qua 30/12 9:00 · Caio  (79) 99999-0000 ACEITAR qua 30/12 14:00 · Tiago  (79) 99999-0000 ACEITAR
+5 tela: SEU HORÁRIO  TER 29/12 ÀS 16:00  esperando o barbeiro aceitar  MANDAR PRO LUIQUE NO ZAP REMARCAR | zap: https://wa.me/557996491143?text=Oi! Pedi corte na Varanda Barber ter 29/12 às 16:00 (Outra Pessoa). Aceita aqui: http://
+7 foco ao abrir: BODY role do pop-up: null
+6 abas: MANHÃ 1 livres TARDE 12 livres
+8 rotulos dos campos: 0
