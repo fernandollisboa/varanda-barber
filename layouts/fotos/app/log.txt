@@ -1,0 +1,5 @@
+deitado console Failed to load resource: net::ERR_FAILED
+computador console Failed to load resource: net::ERR_FAILED
+celular console Failed to load resource: net::ERR_FAILED
+pequeno console Failed to load resource: net::ERR_FAILED
+fim
