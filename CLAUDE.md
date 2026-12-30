@@ -15,4 +15,4 @@ o mapa está no README.
 
 ## comandos
 
-`npm run dev` · `npm test` · `npm run qualidade` (verde antes de subir).
+`npm run dev` · `npm test` · `npm run qualidade` (verde antes de subir) · `npm run lighthouse` (desempenho, mínimo 98 no `lighthouserc.json`; o CI cobra).

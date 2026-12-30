@@ -10,6 +10,7 @@ um pop-up pergunta nome e zap, o dia e a hora; o cliente manda o pedido pro zap 
 
 - `npm ci`, `npm run dev` → http://localhost:8000 (barbeiro: `/?admin`)
 - `npm test` · `npm run qualidade` (o que o CI cobra)
+- `npm run lighthouse`: a nota de desempenho, que o CI também cobra (mediana de 5, mínimo 98; precisa do Chrome)
 
 ## no ar
 

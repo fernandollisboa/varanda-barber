@@ -2,3 +2,4 @@ node_modules
 specs/.gerado
 specs/.resultados
 servidor/node_modules
+.lighthouseci
