@@ -7,7 +7,7 @@ const log = [];
   const b = await pw.chromium.launch({ channel: 'chrome' });
   const novo = async (vp, agora, banco, dsf = 1) => {
     const { srv, porta } = await servir({ banco });
-    const c = await b.newContext({ viewport: vp, deviceScaleFactor: dsf, timezoneId: 'America/Bahia' });
+    const c = await b.newContext({ viewport: vp, deviceScaleFactor: dsf, timezoneId: 'America/Bahia', serviceWorkers: 'block' });
     await c.clock.setSystemTime(Date.parse(agora)); const p = await c.newPage();
     p.on('pageerror', e => log.push('ERRO ' + e.message));
     return { p, c, srv, u: `http://localhost:${porta}/` };
