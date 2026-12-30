@@ -165,7 +165,7 @@
         <p class="status ${m.p.ok ? 'ok' : 'espera'}">${m.p.ok ? `O ${BARBEIRO} confirmou` : `Falta o ${BARBEIRO} confirmar`}</p></section>
       <div class="acoes"><a class="botao principal" id="zap" target="_blank" rel="noopener" href="https://wa.me/${ZAP}?text=${encodeURIComponent(
         `Oi! Pedi corte na Varanda Barber ${rotulo(m.dia)} às ${hhDe(m.hora)} (${m.p.nome}). Aceita aqui: ${location.origin}${location.pathname}?admin&pedido=${m.dia}/${m.hora}`,
-      )}">${ic('zap')} ${m.p.ok ? 'Falar com' : 'Avisar'} o ${BARBEIRO} no zap</a>
+      )}">${ic('zap')} ${m.p.ok ? 'Falar com' : 'Avisar'} o ${BARBEIRO} no WhatsApp</a>
       <button class="link" id="remarca">Remarcar</button></div></div>`;
 
   /** desenha a tela; entra = tela nova (anima e começa do topo), senão guarda a rolagem e o foco */
@@ -185,7 +185,7 @@
     $modal.innerHTML = `<form class="gaveta" role="dialog" aria-modal="true" aria-labelledby="titulo" novalidate><button type="button" class="fecha" id="fecha" aria-label="fechar"></button>
       <h2 id="titulo">${porExtenso(dia)} às ${hhDe(hora)}</h2>
       <label>Seu nome<input id="nome" maxlength="40" autocomplete="given-name" value="${esc(g.nome || '')}"></label>
-      <label>Seu zap, com DDD<input id="tel" type="tel" inputmode="numeric" maxlength="16" autocomplete="tel-national" value="${esc(g.tel || '')}"></label>
+      <label>Seu WhatsApp, com DDD<input id="tel" type="tel" inputmode="numeric" maxlength="16" autocomplete="tel-national" value="${esc(g.tel || '')}"></label>
       <button class="principal" id="confirma">Confirmar</button><p class="erro" id="erro" role="alert"></p></form>`;
     $modal.hidden = false; fundo(true);
     (g.nome ? (g.tel ? $('confirma') : $('tel')) : $('nome')).focus();
@@ -199,7 +199,7 @@
     // o zap com DDD, só os números (sem o 55 e sem o 0 da operadora)
     const tel = $('tel').value.replace(/\D/g, '').replace(/^0+/, '').replace(/^55(?=\d{10,11}$)/, '');
     if (!nome) return erro('Falta o nome');
-    if (!/^\d{10,11}$/.test(tel)) return erro('Falta o zap com DDD');
+    if (!/^\d{10,11}$/.test(tel)) return erro('Falta o WhatsApp com DDD');
     const g = guarda(); g.nome = nome; g.tel = tel; grava(g);
     // um toque só: enquanto grava, o botão não responde
     $('confirma').disabled = true; erro('');

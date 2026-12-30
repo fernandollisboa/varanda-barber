@@ -43,7 +43,7 @@ const escolhe = async (p, h, { nome = '', tel = '79999991234' } = {}) => {
   await p.getByRole('button', { name: 'ter 10/3' }).click();
   await p.getByRole('button', { name: `${h}:00`, exact: true }).click();
   await p.getByRole('button', { name: 'Marcar', exact: true }).click();
-  if (nome) { await p.getByLabel('Seu nome').fill(nome); await p.getByLabel('Seu zap, com DDD').fill(tel); }
+  if (nome) { await p.getByLabel('Seu nome').fill(nome); await p.getByLabel('Seu WhatsApp, com DDD').fill(tel); }
   await p.getByRole('button', { name: 'confirmar' }).click();
 };
 Dado('que {word} já marcou antes neste celular', ({ mundo }, quem) => { mundo.quemJa = quem; });
@@ -68,7 +68,7 @@ Então('já dá pra escolher o dia', async ({ mundo }) => {
 });
 Então('nome e zap já vêm preenchidos', async ({ mundo }) => {
   await expect(mundo.p.getByLabel('Seu nome')).toHaveValue(mundo.quemJa);
-  await expect(mundo.p.getByLabel('Seu zap, com DDD')).toHaveValue('79999990000');
+  await expect(mundo.p.getByLabel('Seu WhatsApp, com DDD')).toHaveValue('79999990000');
 });
 Quando('o barbeiro aceita o pedido de {word} pelo link dele', async ({ mundo }, quem) => {
   const p = await mundo.abre('barbeiro', '?admin');
@@ -83,7 +83,7 @@ Então('o horário de {int}h está ocupado', ({ mundo }, h) => expect(mundo.p.ge
 Então('o horário de {int}h está livre', ({ mundo }, h) => expect(mundo.p.getByRole('button', { name: `${h}:00`, exact: true })).toBeEnabled());
 Então('o primeiro dia é {string}', ({ mundo }, d) => expect(mundo.p.locator('[data-dia]').first()).toHaveAccessibleName(new RegExp(d)));
 Então('o botão do zap manda pro Luique o link do pedido de {int}h de hoje', async ({ mundo }, h) => {
-  const href = await mundo.p.getByRole('link', { name: 'Avisar o Luique no zap' }).getAttribute('href');
+  const href = await mundo.p.getByRole('link', { name: 'Avisar o Luique no WhatsApp' }).getAttribute('href');
   expect(href).toMatch(/^https:\/\/wa\.me\/557996491143\?text=/);
   expect(decodeURIComponent(href.split('text=')[1])).toContain(`?admin&pedido=${HOJE}/${hora(h)}`);
 });
@@ -114,7 +114,7 @@ Quando('{word} marca o horário das {string} de hoje', async ({ mundo }, quem, t
   await p.getByRole('button', { name: t, exact: true }).click();
   await p.getByRole('button', { name: 'Marcar', exact: true }).click();
   await p.getByLabel('Seu nome').fill(quem);
-  await p.getByLabel('Seu zap, com DDD').fill('79999991234');
+  await p.getByLabel('Seu WhatsApp, com DDD').fill('79999991234');
   await p.getByRole('button', { name: 'confirmar' }).click();
 });
 Dado('que a manhã de hoje está toda ocupada', ({ mundo }) => {
@@ -168,7 +168,7 @@ Então('no banco, o horário de {int}h de hoje está solto', ({ mundo }, h) => e
 Então('no banco, o horário de {int}h de hoje é de {word}', ({ mundo }, h, quem) => expect.poll(() => mundo.banco.pedidos[HOJE]?.[hora(h)]?.nome).toBe(quem));
 Quando('{word} confirma com nome e zap', async ({ mundo }, quem) => {
   await mundo.p.getByLabel('Seu nome').fill(quem);
-  await mundo.p.getByLabel('Seu zap, com DDD').fill('79999991234');
+  await mundo.p.getByLabel('Seu WhatsApp, com DDD').fill('79999991234');
   await mundo.p.getByRole('button', { name: 'Confirmar' }).click();
 });
 Dado('que o Luique ainda não criou a senha', ({ mundo }) => { mundo.semSenha = true; });

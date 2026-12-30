@@ -77,7 +77,7 @@ Funcionalidade: Agendar corte na Varanda
 
   Cenário: sem o zap não confirma
     Quando Bruno escolhe 10h de hoje e confirma só com o nome
-    Então aparece "Falta o zap com DDD"
+    Então aparece "Falta o WhatsApp com DDD"
 
   Cenário: horário pedido não fica livre pra mais ninguém
     Dado que Ana pediu o horário de 10h de hoje

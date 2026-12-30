@@ -70,6 +70,7 @@ h2 span { font-weight: 400; font-size: 16px; color: var(--apagado); }
 .passe .status::before { content: ''; display: inline-block; width: 12px; height: 12px; margin-right: 9px; border-radius: 50%; background: var(--espera); }
 .passe .status.ok::before { background: var(--mata); }
 .acoes { display: grid; gap: 4px; padding: 16px 20px; }
+#zap { font-size: min(18px, 4.6vw); } /* cabe numa linha no celular pequeno */
 
 /* a gaveta de confirmar */
 #modal { position: fixed; inset: 0; z-index: 9; display: flex; align-items: flex-end; justify-content: center; background: rgba(3, 23, 13, .8); animation: clareia .2s; }
