@@ -1,0 +1,39 @@
+name: tmp medicao
+on:
+  push:
+    branches: [layouts]
+    paths: ['.github/workflows/tmp-medicao.yml']
+permissions:
+  contents: read
+jobs:
+  mede:
+    strategy:
+      fail-fast: false
+      matrix:
+        maquina: [1, 2, 3, 4, 5, 6, 7, 8]
+        pagina: ['/', '/?admin']
+        caso: [normal]
+        include:
+          - { maquina: 1, pagina: '/', caso: script-lento }
+          - { maquina: 1, pagina: '/', caso: imagem-pesada }
+          - { maquina: 1, pagina: '/', caso: css-bloqueando }
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - if: matrix.caso == 'script-lento'
+        run: sed -i "1i { const t = Date.now(); while (Date.now() - t < 900); }" app.js
+      - if: matrix.caso == 'imagem-pesada'
+        run: |
+          head -c 1500000 /dev/urandom | base64 -w0 > lixo.txt
+          node -e "const fs=require('fs');const w=1100,h=900,z=require('zlib');const raw=require('crypto').randomBytes((w*3+1)*h);for(let i=0;i<h;i++)raw[i*(w*3+1)]=0;const crc=b=>z.crc32(b);const ch=(t,d)=>{const l=Buffer.alloc(4);l.writeUInt32BE(d.length);const x=Buffer.concat([Buffer.from(t),d]);const c=Buffer.alloc(4);c.writeUInt32BE(crc(x)>>>0);return Buffer.concat([l,x,c])};const ih=Buffer.alloc(13);ih.writeUInt32BE(w,0);ih.writeUInt32BE(h,4);ih[8]=8;ih[9]=2;fs.writeFileSync('capa.png',Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),ch('IHDR',ih),ch('IDAT',z.deflateSync(raw)),ch('IEND',Buffer.alloc(0))]))"
+          ls -la capa.png
+          sed -i 's#<main id="app">#<img src="capa.png" alt="" width="1100" height="900"><main id="app">#' index.html
+      - if: matrix.caso == 'css-bloqueando'
+        run: node -e "require('fs').appendFileSync('style.css', '\n/*'+require('crypto').randomBytes(600000).toString('hex')+'*/')"
+      - run: npx --yes @lhci/cli@0.18.0 autorun --collect.url='http://localhost:8000${{ matrix.pagina }}'
+      - if: always()
+        run: node -e "const fs=require('fs');for(const f of fs.readdirSync('.lighthouseci').filter(f=>/^lhr.*json$/.test(f))){const l=JSON.parse(fs.readFileSync('.lighthouseci/'+f));const a=l.audits;console.log('NOTA',Math.round(l.categories.performance.score*100),'FCP',a['first-contentful-paint'].displayValue,'LCP',a['largest-contentful-paint'].displayValue,'TBT',a['total-blocking-time'].displayValue,'CLS',a['cumulative-layout-shift'].displayValue,'peso',a['total-byte-weight']?.displayValue, 'v'+l.lighthouseVersion)}"
