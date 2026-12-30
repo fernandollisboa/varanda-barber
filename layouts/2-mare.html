@@ -23,8 +23,8 @@ body{background:var(--ceu);color:var(--tinta);font:700 18px/1.3 Corpo,system-ui,
 @keyframes boia{from{transform:translateY(3px) rotate(-3deg)}to{transform:translateY(-5px) rotate(3deg)}}
 header{position:relative;z-index:2;display:flex;justify-content:space-between;align-items:start;padding:max(18px,env(safe-area-inset-top)) 18px 0}
 h1{font:400 15px/1.7 Boldonse,sans-serif;margin:0}
-.fio{display:block;width:108px;text-align:right;font-size:15px;line-height:1.2}
-.fio svg{display:block;width:108px;height:22px;margin-bottom:5px}
+.fio{text-align:right;white-space:nowrap;font-size:15px;line-height:1.2}
+.fio svg{display:block;width:108px;height:22px;margin:0 0 5px auto}
 .dias{position:relative;z-index:2;display:flex;gap:4px;padding:14px 14px 0;overflow-x:auto;scrollbar-width:none;flex:none}
 .dias button{height:44px;padding:0 13px;border-radius:99px;white-space:nowrap;font-size:17px;flex:none}
 .dias [aria-pressed=true]{background:var(--tinta);color:var(--ceu)}
@@ -41,10 +41,10 @@ input{width:100%;height:58px;border:0;border-radius:99px;background:#fff;color:#
 input:focus{box-shadow:0 0 0 4px var(--sol)}
 .liso{height:42px;color:#fff;text-decoration:underline;text-underline-offset:4px}
 .erro{color:#fff;margin:0;text-align:center;min-height:0}
-.marcado{position:absolute;z-index:2;left:0;right:0;top:63%;text-align:center;color:#fff}
+.marcado{position:absolute;z-index:2;left:0;right:0;top:67%;text-align:center;color:#fff}
 .marcado b{display:block;font:400 clamp(52px,15.5vw,104px)/1.45 Boldonse,sans-serif;letter-spacing:-2px}
 .seta{display:none}
-@media(min-width:900px){h1{font-size:22px}.sol{width:min(34vh,320px)}.trilho section{padding-bottom:19vh}.seta{display:grid;place-items:center;position:absolute;z-index:4;top:70%;width:62px;height:62px;border-radius:50%;background:#fff;color:var(--fundo);font-size:26px}.seta.e{left:calc(50% - 330px)}.seta.d{right:calc(50% - 330px)}}
+@media(min-width:900px){h1{font-size:22px}.sol{width:min(34vh,320px)}.trilho section{padding-bottom:138px}.trilho b{font-size:92px}.marcado{top:69%}.marcado b{font-size:92px}.seta{display:grid;place-items:center;position:absolute;z-index:4;top:70%;width:62px;height:62px;border-radius:50%;background:#fff;color:var(--fundo);font-size:26px}.seta.e{left:calc(50% - 330px)}.seta.d{right:calc(50% - 330px)}}
 @media(max-height:700px){.trilho section{padding-bottom:120px}}
 </style>
 </head>
@@ -63,13 +63,14 @@ input:focus{box-shadow:0 0 0 4px var(--sol)}
 {
   const $ = id => document.getElementById(id), raiz = document.documentElement.style;
   let d = V.dias[0], h = '', nome = '', tel = '', tela = 'dia', ok = false;
-  // a cor do céu, do sol e do mar em quatro momentos: cedo, meio-dia, tarde e o pôr do sol
-  const COR = [['#ffe08a', '#ff8a3d', '#1b8a86'], ['#8fd6e8', '#ffc629', '#0f6f86'], ['#ffc06a', '#f2542d', '#0f5f6b'], ['#f07d5a', '#ffd35c', '#28335f']];
+  // a cor do céu, do sol e do mar em cinco momentos, do amanhecer ao pôr do sol
+  const COR = [['#ffd9b3', '#ff7f4a', '#1d8583'], ['#a9e0ea', '#ffc629', '#0f6f86'], ['#ffe39a', '#ff8c2e', '#0e6674'], ['#ffb163', '#ee4f2c', '#174f66'], ['#ef7a5c', '#ffd35c', '#28335f']];
   const mistura = (a, b, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
-  const clima = x => { const t = V.HORAS.indexOf(x) / 19, p = t * 3, i = Math.min(2, Math.floor(p)), k = p - i; ['--ceu', '--sol', '--mar'].forEach((v, j) => raiz.setProperty(v, mistura(COR[i][j], COR[i + 1][j], k))); raiz.setProperty('--t', t); raiz.setProperty('--mare', Math.round(Math.sin(t * 5.5) * 16) + 'px'); };
+  const clima = x => { const t = V.HORAS.indexOf(x) / 19, p = t * 4, i = Math.min(3, Math.floor(p)), k = p - i; ['--ceu', '--sol', '--mar'].forEach((v, j) => raiz.setProperty(v, mistura(COR[i][j], COR[i + 1][j], k))); raiz.setProperty('--t', t); raiz.setProperty('--mare', Math.round(Math.sin(t * 5.5) * 16) - (tela === 'quem' ? innerHeight * .12 : 0) + 'px'); };
   const para = () => { const m = $('trilho').scrollLeft + $('trilho').clientWidth / 2; let perto, dist = 1e9; for (const s of $('trilho').children) { const q = Math.abs(s.offsetLeft + s.offsetWidth / 2 - m); if (q < dist) { dist = q; perto = s; } } if (perto && perto.dataset.h !== h) { h = perto.dataset.h; } for (const s of $('trilho').children) s.classList.toggle('no', s === perto); clima(h); };
   const vai = (n, suave = true) => { const s = $('trilho').children, i = [...s].findIndex(x => x.dataset.h === h), a = s[Math.max(0, Math.min(s.length - 1, i + n))]; if (a) $('trilho').scrollTo({ left: a.offsetLeft + a.offsetWidth / 2 - $('trilho').clientWidth / 2, behavior: suave ? 'smooth' : 'instant' }); };
   const pinta = () => {
+    if (h) clima(h);
     const n = V.FEITOS + (ok ? 1 : 0);
     // fidelidade: dez ondinhas, uma por corte
     $('fio').innerHTML = `<svg viewBox="0 0 110 22" role="img" aria-label="${n} de 10 cortes">${Array.from({ length: 10 }, (_, i) => `<path d="M${1 + i * 11} 15c2-9 7-9 9 0" fill="none" stroke="#10261f" stroke-width="${i < n ? 4.500 : 1.300}" stroke-linecap="round"/>`).join('')}</svg>${10 - n} pro corte de graça`;

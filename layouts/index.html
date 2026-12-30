@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Layouts da Varanda</title>
+<meta name="claude:search" content="Seis layouts de teste, clicáveis, pra um app de marcar corte numa barbearia. A pessoa troca de layout nas abas de cima e usa cada um: escolhe dia e hora, bota nome e zap e vê o cartão fidelidade. Protótipos com horários inventados.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;display:flex;flex-direction:column;background:#191c16;color:#f2efe2;color-scheme:dark;font:600 16px/1.2 system-ui,sans-serif}
+nav{display:flex;gap:4px;overflow-x:auto;padding:6px 10px;scrollbar-width:none;flex:none}
+button{flex:none;height:44px;padding:0 14px;border:0;border-radius:10px;background:none;color:inherit;font:inherit;cursor:pointer}
+[aria-selected=true]{background:#f2efe2;color:#191c16}
+button:focus-visible{outline:3px solid #ff8a5c}
+iframe{flex:1;width:100%;border:0;background:#fff;min-height:0}
+</style>
+</head>
+<body>
+<nav role="tablist" aria-label="layouts" id="abas"></nav>
+<iframe id="tela" title="layout"></iframe>
+<script>
+{
+  // teste: horários e cortes de mentira, nada daqui chega no Luique
+  const L = [['app', '1. App', '1-app.html'], ['mare', '2. Maré', '2-mare.html'], ['teia', '3. Teia', '3-teia.html'], ['cobogo', '4. Cobogó', '4-cobogo.html'], ['caderno', '5. Caderno', '5-caderno.html'], ['comanda', '6. Comanda', '6-comanda.html']];
+  const abre = k => { const l = L.find(x => x[0] === k) || L[0]; document.getElementById('tela').src = l[2]; document.getElementById('abas').innerHTML = L.map(x => `<button role="tab" id="aba-${x[0]}" data-k="${x[0]}" aria-selected="${x === l}">${x[1]}</button>`).join(''); document.getElementById('aba-' + l[0]).scrollIntoView({ inline: 'center', block: 'nearest' }); };
+  document.getElementById('abas').addEventListener('click', e => { const b = e.target.closest('button'); if (b) location.hash = b.dataset.k; });
+  addEventListener('hashchange', () => abre(location.hash.slice(1)));
+  abre(location.hash.slice(1));
+}
+</script>
+</body>
+</html>

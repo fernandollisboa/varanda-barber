@@ -6,5 +6,5 @@ button{cursor:pointer;background:none;border:0;padding:0;-webkit-tap-highlight-c
 button:disabled{cursor:default}
 [hidden]{display:none!important}
 .so-leitor{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.aranha{display:block;background:currentColor;aspect-ratio:309/400;-webkit-mask:url(../logo.png) center/contain no-repeat;mask:url(../logo.png) center/contain no-repeat}
+.aranha{display:block;background:currentColor;aspect-ratio:309/400;-webkit-mask:url(logo.png) center/contain no-repeat;mask:url(logo.png) center/contain no-repeat}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

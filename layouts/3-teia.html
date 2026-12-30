@@ -6,7 +6,7 @@
 <title>Varanda, layout teia</title>
 <link rel="stylesheet" href="comum.css">
 <style>
-@font-face{font-family:Saira;src:url(../fonts/SairaExtraCondensed.woff2) format('woff2');font-weight:900;font-display:swap}
+@font-face{font-family:Saira;src:url(fontes/SairaExtraCondensed.woff2) format('woff2');font-weight:900;font-display:swap}
 /* serigrafia de uma tinta só: verde no papel amarelo. a página inteira é o cartão */
 :root{--papel:#efd77e;--tinta:#263217}
 body{background:var(--papel);color:var(--tinta);font:900 24px/1 Saira,'Arial Narrow',Impact,sans-serif;text-transform:uppercase;min-height:100vh}
@@ -71,7 +71,7 @@ input::placeholder{color:var(--tinta);opacity:.6}
     for (let i = 0; i < N; i++) s += R.map(r => `<path class="${i < n ? 'fio' + (ok && i === n - 1 ? ' novo' : '') : 'falta'}" d="${gomo(i, r)}"/>`).join('');
     for (let i = 0; i < N; i++) { const [x, y] = pt(i + 0.5, 178); s += i === N - 1 ? `<g transform="rotate(-12 ${x} ${y})"><rect class="chapa" x="${x - 34}" y="${y - 17}" width="68" height="34"/><text class="claro" x="${x}" y="${y + 1}">grátis</text></g>` : `<text x="${x}" y="${y}" ${i < n ? '' : 'opacity=".45"'}>${i + 1}</text>`; }
     const [ax, ay] = pt(n - 0.5, 104);
-    return `<svg class="teia" viewBox="0 0 400 400" role="img" aria-label="${n} de ${N} cortes">${s}<g transform="translate(${ax} ${ay}) rotate(${((n - 0.5) / N) * 360})"><ellipse rx="31" ry="40" fill="#efd77e"/><image href="../logo.png" x="-32" y="-41" width="64" height="83" style="filter:brightness(0) saturate(100%) invert(15%) sepia(20%) saturate(1400%) hue-rotate(50deg)"/></g></svg>`;
+    return `<svg class="teia" viewBox="0 0 400 400" role="img" aria-label="${n} de ${N} cortes">${s}<g transform="translate(${ax} ${ay}) rotate(${((n - 0.5) / N) * 360})"><ellipse rx="31" ry="40" fill="#efd77e"/><image href="logo.png" x="-32" y="-41" width="64" height="83" style="filter:brightness(0) saturate(100%) invert(15%) sepia(20%) saturate(1400%) hue-rotate(50deg)"/></g></svg>`;
   };
   const pinta = () => {
     const n = V.FEITOS + (ok ? 1 : 0), f = N - n;
