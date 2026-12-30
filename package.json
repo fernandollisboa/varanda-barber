@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "node specs/dev.cjs",
     "test": "bddgen -c specs/playwright.config.cjs && playwright test -c specs/playwright.config.cjs",
-    "qualidade": "node --check app.js && node --check sw.js && npm test"
+    "qualidade": "node --check app.js && node --check sw.js && npm test",
+    "lighthouse": "npx --yes @lhci/cli@0.18.0 autorun"
   },
   "devDependencies": {
     "@playwright/test": "^1.63.0",
