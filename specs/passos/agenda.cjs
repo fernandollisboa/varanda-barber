@@ -10,7 +10,7 @@ class Mundo {
     if (this.abas[quem]) { await this.abas[quem].goto(this.base + '/' + busca); return (this.p = this.abas[quem]); }
     const ctx = await this.browser.newContext({ timezoneId: 'America/Sao_Paulo' });
     await ctx.clock.setSystemTime(this.agora);
-    await ctx.route(servir.DB_FALSO + '/**', async r => { const q = r.request(), u = new URL(q.url());
+    await ctx.route(servir.DB_FALSO + '/**', async r => { if (this.semRede) return r.abort(); const q = r.request(), u = new URL(q.url());
       const res = this.banco.responde(q.method(), u.pathname, u.searchParams.get('auth'), q.postData());
       await r.fulfill({ status: res.status, contentType: 'application/json', body: JSON.stringify(res.corpo) }); });
     // o barbeiro dos cenários já criou a senha e entrou neste celular, a não ser que o cenário diga outra coisa
@@ -36,11 +36,12 @@ const HOJE = '2026-03-10', hora = h => 'h' + String(h).padStart(2, '0') + '00';
 Dado('que hoje é terça, 10\\/3, às {int}h', ({ mundo }, h) => { mundo.agora = Date.parse(`${HOJE}T${String(h).padStart(2, '0')}:00:00-03:00`); });
 Dado('que {word} pediu o horário de {int}h de hoje', ({ mundo }, quem, h) => { mundo.banco.pede(HOJE, hora(h), quem); mundo.meus[quem] = [{ dia: HOJE, hora: hora(h) }]; });
 
-// o pop-up: o dia, a hora e confirmar (nome e zap já vêm se o aparelho lembra)
+// o dia, a hora e, na gaveta, nome e zap (que já vêm se o aparelho lembra)
 const escolhe = async (p, h, { nome = '', tel = '79999991234' } = {}) => {
   await p.getByRole('button', { name: 'ter 10/3' }).click();
   await p.getByRole('button', { name: `${h}:00`, exact: true }).click();
-  if (nome) { await p.getByPlaceholder('seu nome').fill(nome); await p.getByPlaceholder('seu WhatsApp com DDD').fill(tel); }
+  await p.getByRole('button', { name: 'Marcar', exact: true }).click();
+  if (nome) { await p.getByLabel('Seu nome').fill(nome); await p.getByLabel('Seu zap, com DDD').fill(tel); }
   await p.getByRole('button', { name: 'confirmar' }).click();
 };
 Dado('que {word} já marcou antes neste celular', ({ mundo }, quem) => { mundo.quemJa = quem; });
@@ -48,7 +49,7 @@ Dado('que {word} já marcou antes neste celular', ({ mundo }, quem) => { mundo.q
 Quando('{word} marca o horário de {int}h de hoje', async ({ mundo }, quem, h) => {
   const p = await mundo.abre(quem);
   await escolhe(p, h, { nome: quem, tel: '(79) 99999-1234' });
-  await expect(p.locator('#meu')).toContainText(`às ${h}:00`); // o pedido gravou
+  await expect(p.locator('#meu')).toContainText(`${h}:00`); // o pedido gravou
 });
 Quando('{word} abre o link', ({ mundo }, quem) => mundo.abre(quem));
 Quando('{word} escolhe o dia de hoje', async ({ mundo }, quem) => (await mundo.abre(quem)).getByRole('button', { name: 'ter 10/3' }).click());
@@ -57,11 +58,15 @@ Quando('{word} escolhe 10h de hoje', async ({ mundo }, quem) => {
   const p = await mundo.abre(quem);
   await p.getByRole('button', { name: 'ter 10/3' }).click();
   await p.getByRole('button', { name: '10:00', exact: true }).click();
+  await p.getByRole('button', { name: 'Marcar', exact: true }).click();
 });
-Então('o pop-up pergunta o dia', ({ mundo }) => expect(mundo.p.locator('#modal')).toContainText('que dia?'));
+Então('já dá pra escolher o dia', async ({ mundo }) => {
+  await expect(mundo.p.getByRole('heading', { name: 'Que dia é bom?' })).toBeVisible();
+  await expect(mundo.p.getByRole('button', { name: 'ter 10/3' })).toBeEnabled();
+});
 Então('nome e zap já vêm preenchidos', async ({ mundo }) => {
-  await expect(mundo.p.getByPlaceholder('seu nome')).toHaveValue(mundo.quemJa);
-  await expect(mundo.p.getByPlaceholder('seu WhatsApp com DDD')).toHaveValue('79999990000');
+  await expect(mundo.p.getByLabel('Seu nome')).toHaveValue(mundo.quemJa);
+  await expect(mundo.p.getByLabel('Seu zap, com DDD')).toHaveValue('79999990000');
 });
 Quando('o barbeiro aceita o pedido de {word} pelo link dele', async ({ mundo }, quem) => {
   const p = await mundo.abre('barbeiro', '?admin');
@@ -74,9 +79,9 @@ Então('{word} vê {string}', async ({ mundo }, quem, texto) => { await expect((
 Então('aparece {string}', ({ mundo }, texto) => expect(mundo.p.locator('body')).toContainText(texto));
 Então('o horário de {int}h está ocupado', ({ mundo }, h) => expect(mundo.p.getByRole('button', { name: `${h}:00`, exact: true })).toBeDisabled());
 Então('o horário de {int}h está livre', ({ mundo }, h) => expect(mundo.p.getByRole('button', { name: `${h}:00`, exact: true })).toBeEnabled());
-Então('o primeiro dia é {string}', ({ mundo }, d) => expect(mundo.p.locator('[data-dia]').first()).toHaveText(d));
+Então('o primeiro dia é {string}', ({ mundo }, d) => expect(mundo.p.locator('[data-dia]').first()).toHaveAccessibleName(new RegExp(d)));
 Então('o botão do zap manda pro Luique o link do pedido de {int}h de hoje', async ({ mundo }, h) => {
-  const href = await mundo.p.getByRole('link', { name: 'mandar pro Luique no zap' }).getAttribute('href');
+  const href = await mundo.p.getByRole('link', { name: 'Avisar o Luique no zap' }).getAttribute('href');
   expect(href).toMatch(/^https:\/\/wa\.me\/557996491143\?text=/);
   expect(decodeURIComponent(href.split('text=')[1])).toContain(`?admin&pedido=${HOJE}/${hora(h)}`);
 });
@@ -93,7 +98,7 @@ Quando('{word} remarca pro horário de {int}h de hoje', async ({ mundo }, quem, 
   const p = await mundo.abre(quem);
   await p.getByRole('button', { name: 'remarcar' }).click();
   await escolhe(p, h);
-  await expect(p.locator('#meu')).toContainText(`às ${h}:00`);
+  await expect(p.locator('#meu')).toContainText(`${h}:00`);
 });
 Então('na agenda do barbeiro {word} está só às {int}h', async ({ mundo }, quem, h) => {
   const p = await mundo.abre('barbeiro', '?admin');
@@ -104,16 +109,30 @@ Quando('{word} marca o horário das {string} de hoje', async ({ mundo }, quem, t
   const p = await mundo.abre(quem);
   await p.getByRole('button', { name: 'ter 10/3' }).click();
   await p.getByRole('button', { name: t, exact: true }).click();
-  await p.getByPlaceholder('seu nome').fill(quem);
-  await p.getByPlaceholder('seu WhatsApp com DDD').fill('79999991234');
+  await p.getByRole('button', { name: 'Marcar', exact: true }).click();
+  await p.getByLabel('Seu nome').fill(quem);
+  await p.getByLabel('Seu zap, com DDD').fill('79999991234');
   await p.getByRole('button', { name: 'confirmar' }).click();
 });
 Dado('que a manhã de hoje está toda ocupada', ({ mundo }) => {
   for (const h of ['09', '10', '11', '12']) for (const m of ['00', '30']) mundo.banco.pede(HOJE, `h${h}${m}`, 'Fulano');
 });
-Então('aparecem as poltronas da tarde', async ({ mundo }) => {
-  await expect(mundo.p.getByRole('button', { name: '13:00', exact: true })).toBeVisible();
-  await expect(mundo.p.getByRole('button', { name: '9:00', exact: true })).toBeHidden();
+Então('a manhã está lotada e a tarde dá pra escolher', async ({ mundo }) => {
+  await expect(mundo.p.getByRole('heading', { name: 'Manhã' })).toContainText('lotado');
+  await expect(mundo.p.getByRole('button', { name: '13:00', exact: true })).toBeEnabled();
+});
+Dado('que hoje está todo ocupado', ({ mundo }) => {
+  for (let h = 9; h < 19; h++) for (const m of ['00', '30']) mundo.banco.pede(HOJE, `h${String(h).padStart(2, '0')}${m}`, 'Fulano');
+});
+Então('o dia que abre é {string}', ({ mundo }, d) => expect(mundo.p.locator('[data-dia][aria-pressed="true"]')).toHaveAccessibleName(new RegExp(d)));
+Dado('que o celular está sem internet', ({ mundo }) => { mundo.semRede = true; });
+Então('nenhum horário aparece', ({ mundo }) => expect(mundo.p.locator('[data-hora]')).toHaveCount(0));
+Quando('a internet volta e {word} tenta de novo', async ({ mundo }) => { mundo.semRede = false; await mundo.p.getByRole('button', { name: 'Tentar de novo' }).click(); });
+Quando('o horário de {int}h de hoje sai enquanto {word} escreve', ({ mundo }, h) => mundo.banco.pede(HOJE, hora(h), 'Fulano'));
+Quando('{word} confirma com nome e zap', async ({ mundo }, quem) => {
+  await mundo.p.getByLabel('Seu nome').fill(quem);
+  await mundo.p.getByLabel('Seu zap, com DDD').fill('79999991234');
+  await mundo.p.getByRole('button', { name: 'Confirmar' }).click();
 });
 Dado('que o Luique ainda não criou a senha', ({ mundo }) => { mundo.semSenha = true; });
 Dado('que o Luique já criou a senha', ({ mundo }) => { mundo.semSenha = true; mundo.banco.senhas.add(SENHA); });

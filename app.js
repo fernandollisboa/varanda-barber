@@ -1,6 +1,6 @@
 // @ts-check
 // Varanda Barber: o cliente escolhe dia e hora, o barbeiro aceita. Firebase via REST, sem servidor.
-// ?admin é a agenda do barbeiro. por enquanto sem login: quem tem o link aceita.
+// ?admin é a agenda do barbeiro, que só abre com a senha dele.
 (() => {
   const DB = 'https://varanda-417d1-default-rtdb.firebaseio.com';
   const BARBEIRO = 'Luique'; // o barbeiro, o único admin
@@ -8,8 +8,6 @@
   // de 30 em 30 minutos, das 9:00 às 18:30 (o último corte acaba 19h). a chave no banco é h + hhmm: h0930
   const HORAS = Array.from({ length: 20 }, (_, i) => 'h' + String(9 + Math.floor(i / 2)).padStart(2, '0') + (i % 2 ? '30' : '00'));
   const MANHA = HORAS.filter(h => h < 'h1300'), TARDE = HORAS.filter(h => h >= 'h1300');
-  // a poltrona de barbearia de frente: apoio de cabeça, encosto, braços, assento, coluna e base
-  const POLTRONA = '<svg viewBox="0 0 48 60" aria-hidden="true"><rect class="c" x="18" y="2" width="12" height="6" rx="3"/><rect class="c" x="12" y="9" width="24" height="22" rx="5"/><rect class="c" x="5" y="22" width="8" height="12" rx="3"/><rect class="c" x="35" y="22" width="8" height="12" rx="3"/><rect class="c" x="9" y="30" width="30" height="9" rx="4"/><rect class="p" x="21" y="39" width="6" height="11" rx="1"/><ellipse class="p" cx="24" cy="54" rx="15" ry="4"/></svg>';
   const DIAS = 6; // quantos dias de trabalho aparecem pro cliente (domingo fecha)
 
   const $app = /** @type {HTMLElement} */ (document.getElementById('app'));
@@ -53,13 +51,29 @@
     return r;
   };
 
-  const lePedidos = async (/** @type {string} */ dia) => clean(await (await fetch(`${DB}/pedidos/${dia}.json`)).json());
+  // "hoje, ter 10/3", "amanhã, qua 11/3" ou só "qui 12/3"
+  const apelido = (/** @type {string} */ dia) => { const d = new Date(), hoje = iso(d); d.setDate(d.getDate() + 1); return dia === hoje ? 'hoje' : dia === iso(d) ? 'amanhã' : ''; };
+  const porExtenso = (/** @type {string} */ dia) => (apelido(dia) ? apelido(dia) + ', ' : '') + rotulo(dia);
+
+  // sem resposta boa do banco, dá erro: horário que não deu pra ler nunca aparece como livre
+  const lePedidos = async (/** @type {string} */ dia) => {
+    const r = await fetch(`${DB}/pedidos/${dia}.json`);
+    if (!r.ok) throw new Error('banco: ' + r.status);
+    return clean(await r.json());
+  };
 
   // ---------- cliente ----------
-  // tudo num pop-up, uma pergunta por vez: quem (nome e zap) → dia → hora. com pedido em aberto, só o pedido na tela
+  // o dia e a hora numa tela só; nome e zap na gaveta que sobe. com pedido em aberto, só o pedido na tela
   const $modal = /** @type {HTMLElement} */ (document.getElementById('modal'));
   const $ = (/** @type {string} */ id) => /** @type {HTMLInputElement} */ (document.getElementById(id));
-  let dia = '', hora = '', turno = '', remarcando = false;
+  let dia = '', hora = '', aviso = '', remarcando = false, tocouDia = false;
+  /** @type {{ dia: string, hora: string, p: Pedido } | null} */ let meu = null;
+  /** os pedidos de cada dia: sem a chave ainda tá lendo, null não deu pra ler @type {Record<string, Record<string, Pedido> | null>} */
+  const agenda = {};
+  const leDia = async (/** @type {string} */ d) => { agenda[d] = await lePedidos(d).catch(() => null); };
+  const livre = (/** @type {string} */ d, /** @type {string} */ h) => !!agenda[d] && !agenda[d][h] && !(d === iso(new Date()) && minutos(h) <= agoraMin());
+  const vagas = (/** @type {string} */ d, hs = HORAS) => hs.filter(h => livre(d, h)).length;
+  const nVagas = (/** @type {number} */ n) => (n === 0 ? 'lotado' : n === 1 ? '1 livre' : n + ' livres');
 
   /** o pedido em aberto deste aparelho, se ainda vale: de hoje em diante, e se for hoje, a hora não passou */
   async function meuPedido() {
@@ -71,74 +85,103 @@
   }
 
   async function cliente() {
-    const meu = await meuPedido().catch(() => null);
+    meu = await meuPedido().catch(() => null);
     if (!meu) remarcando = false;
-    $app.innerHTML = meu ? `<section class="cartao" id="meu"><h2>seu horário</h2>
-        <p class="quando">${rotulo(meu.dia)} às ${hhDe(meu.hora)}</p>
-        <p class="status ${meu.p.ok ? 'ok' : 'espera'}">${meu.p.ok ? ic('ok') + ' confirmado pelo barbeiro' : 'esperando o barbeiro aceitar'}</p>
-        <a class="botao principal" id="zap" target="_blank" rel="noopener" href="https://wa.me/${ZAP}?text=${encodeURIComponent(
-          `Oi! Pedi corte na Varanda Barber ${rotulo(meu.dia)} às ${hhDe(meu.hora)} (${meu.p.nome}). Aceita aqui: ${location.origin}${location.pathname}?admin&pedido=${meu.dia}/${meu.hora}`,
-        )}">${ic('zap')} mandar pro ${BARBEIRO} no zap</a>
-        <button id="remarca">remarcar</button></section>`
-      : '';
-    if (meu && !remarcando) return fecha();
-    await abre('dia');
+    if (meu && !remarcando) return pinta(true);
+    await abreAgenda();
   }
 
-  const fecha = () => { $modal.hidden = true; $modal.innerHTML = ''; };
-  // os três passos do pedido: o dia, a hora e confirmar (com nome e zap, que o aparelho lembra)
-  const PASSOS = ['dia', 'hora', 'confirmar'];
-  async function abre(/** @type {string} */ passo) {
-    const g = guarda(), n = PASSOS.indexOf(passo);
-    const trilha = `<ol class="passos">${PASSOS.map((p, i) => `<li class="${i < n ? 'feito' : i === n ? 'agora' : ''}">${p}</li>`).join('')}</ol>`;
-    let corpo = '';
-    if (passo === 'dia') corpo = `<h2>que dia?</h2>
-      <div class="grade">${proximosDias(true).map(d => `<button data-dia="${d}">${rotulo(d)}</button>`).join('')}</div>`;
-    if (passo === 'hora') {
-      const ocupados = await lePedidos(dia).catch(() => ({})), hoje = iso(new Date());
-      const livre = (/** @type {string} */ h) => !ocupados[h] && !(dia === hoje && minutos(h) <= agoraMin());
-      // as poltronas em fileiras de quatro, curvadas como sala de cinema; um bloco pra manhã, outro pra tarde
-      const salao = (/** @type {string[]} */ hs, /** @type {string} */ t) => `<div class="salao" data-salao="${t}"${t === turno ? '' : ' hidden'}>${hs.map(h => `<button class="pol" data-hora="${h}"${livre(h) ? '' : ' disabled'}>${POLTRONA}<span>${hhDe(h)}</span></button>`).join('')}</div>`;
-      const conta = (/** @type {string[]} */ hs) => hs.filter(livre).length;
-      // uma aba por vez: abre no turno que ainda tem horário livre
-      if (!turno) turno = conta(MANHA) || !conta(TARDE) ? 'manha' : 'tarde';
-      const aba = (/** @type {string} */ t, /** @type {string} */ nome, /** @type {string[]} */ hs) =>
-        `<button class="aba" data-turno="${t}" aria-pressed="${t === turno}">${nome}<i>${conta(hs) ? conta(hs) + ' livres' : 'lotada'}</i></button>`;
-      corpo = `<h2>que horas?</h2><p class="oi">${rotulo(dia)}</p>
-      <div class="abas">${aba('manha', 'manhã', MANHA)}${aba('tarde', 'tarde', TARDE)}</div>${salao(MANHA, 'manha')}${salao(TARDE, 'tarde')}
-      <button class="link" data-volta="dia">voltar</button>`;
-    }
-    if (passo === 'confirmar') corpo = `<h2>${rotulo(dia)} às ${hhDe(hora)}</h2>
-      <input id="nome" maxlength="40" placeholder="seu nome" autocomplete="given-name" value="${esc(g.nome || '')}">
-      <input id="tel" type="tel" inputmode="numeric" maxlength="16" placeholder="seu WhatsApp com DDD" autocomplete="tel-national" value="${esc(g.tel || '')}">
-      <button class="principal" id="confirma">${ic('ok')} confirmar</button>
-      <button class="link" data-volta="hora">voltar</button>`;
-    $modal.innerHTML = `<div class="caixa">${trilha}${corpo}${remarcando ? '<button class="link" id="volta">deixa como está</button>' : ''}<p class="erro" id="erro"></p></div>`;
-    $modal.hidden = false;
+  /** a tela de marcar: aparece na hora e se completa quando o banco responde, já no primeiro dia com vaga */
+  async function abreAgenda() {
+    const dias = proximosDias(true);
+    if (!dias.includes(dia)) dia = dias[0];
+    hora = ''; tocouDia = false;
+    for (const d of dias) delete agenda[d];
+    pinta(true);
+    const lendo = dias.map(leDia);
+    await lendo[dias.indexOf(dia)];
+    pinta();
+    await Promise.all(lendo);
+    if (!tocouDia && !vagas(dia)) dia = dias.find(d => vagas(d)) || dia;
+    pinta();
   }
+
+  const telaMarcar = () => {
+    const leu = dia in agenda;
+    const botaoDia = (/** @type {string} */ d) => `<button data-dia="${d}" aria-pressed="${d === dia}" aria-label="${porExtenso(d)}${agenda[d] ? ', ' + nVagas(vagas(d)) : ''}"><small>${apelido(d) === 'hoje' ? 'hoje' : rotulo(d).slice(0, 3)}</small>${+d.slice(8)}<i>${agenda[d] ? nVagas(vagas(d)) : '&nbsp;'}</i></button>`;
+    const turno = (/** @type {string} */ nome, /** @type {string[]} */ hs) => `<h2>${nome}<span>${leu ? nVagas(vagas(dia, hs)) : ''}</span></h2>
+      <div class="horas${leu ? '' : ' lendo'}">${hs.map(h => `<button data-hora="${h}" aria-pressed="${h === hora}"${livre(dia, h) ? '' : ' disabled'}>${hhDe(h)}</button>`).join('')}</div>`;
+    return `<h1>${remarcando ? 'Pra quando?' : 'Que dia é bom?'}</h1>
+      <div class="dias">${proximosDias(true).map(botaoDia).join('')}</div>
+      <div class="painel"><p class="erro" role="status">${aviso}</p>${agenda[dia] === null
+        ? '<p>Não deu pra ver os horários. Confere a internet.</p><button class="claro" id="denovo">Tentar de novo</button>'
+        : turno('Manhã', MANHA) + turno('Tarde', TARDE)}
+        ${remarcando ? '<button class="claro" id="volta">Deixar como está</button>' : ''}</div>
+      ${hora ? `<div class="escolhida"><b>${hhDe(hora)}<small>${porExtenso(dia)}</small></b><button class="principal" id="marcar">Marcar</button></div>` : ''}`;
+  };
+
+  // o pedido em aberto, como um passe
+  const telaPedido = (/** @type {{ dia: string, hora: string, p: Pedido }} */ m) => `<h1>${m.p.ok ? 'Tá marcado' : 'Quase lá'}</h1>
+      <div id="meu"><section class="passe"><div class="cima"><span class="marca" aria-hidden="true"></span>${porExtenso(m.dia)}<b class="quando">${hhDe(m.hora)}</b>${esc(m.p.nome)}, corte com o ${BARBEIRO}</div>
+        <p class="status ${m.p.ok ? 'ok' : 'espera'}">${m.p.ok ? `O ${BARBEIRO} confirmou` : `Falta o ${BARBEIRO} confirmar`}</p></section>
+      <div class="acoes"><a class="botao principal" id="zap" target="_blank" rel="noopener" href="https://wa.me/${ZAP}?text=${encodeURIComponent(
+        `Oi! Pedi corte na Varanda Barber ${rotulo(m.dia)} às ${hhDe(m.hora)} (${m.p.nome}). Aceita aqui: ${location.origin}${location.pathname}?admin&pedido=${m.dia}/${m.hora}`,
+      )}">${ic('zap')} ${m.p.ok ? 'Falar com' : 'Avisar'} o ${BARBEIRO} no zap</a>
+      <button class="link" id="remarca">Remarcar</button></div></div>`;
+
+  /** desenha a tela; entra = tela nova (anima e começa do topo), senão guarda a rolagem e o foco */
+  function pinta(entra = false) {
+    const rola = $app.querySelector('.painel')?.scrollTop || 0, lado = $app.querySelector('.dias')?.scrollLeft || 0;
+    const f = /** @type {HTMLElement} */ (document.activeElement), chave = f?.id ? '#' + f.id : ['dia', 'hora'].filter(k => f?.dataset?.[k]).map(k => `[data-${k}="${f.dataset[k]}"]`)[0];
+    $app.innerHTML = `<div class="tela${entra ? ' entra' : ''}">${meu && !remarcando ? telaPedido(meu) : telaMarcar()}</div>`;
+    if (!entra) { const p = $app.querySelector('.painel'), l = $app.querySelector('.dias'); if (p) p.scrollTop = rola; if (l) l.scrollLeft = lado; }
+    if (chave) /** @type {HTMLElement | null} */ (document.querySelector(chave))?.focus({ preventScroll: true });
+  }
+
+  // a gaveta de confirmar: nome e zap, que o aparelho lembra. aberta, o resto da página fica fora do alcance
+  const fundo = (/** @type {boolean} */ parado) => { for (const e of [document.querySelector('header'), $app]) e?.toggleAttribute('inert', parado); };
+  function abreGaveta() {
+    const g = guarda();
+    $modal.innerHTML = `<form class="gaveta" role="dialog" aria-modal="true" aria-labelledby="titulo" novalidate><button type="button" class="fecha" id="fecha" aria-label="fechar"></button>
+      <h2 id="titulo">${porExtenso(dia)} às ${hhDe(hora)}</h2>
+      <label>Seu nome<input id="nome" maxlength="40" autocomplete="given-name" value="${esc(g.nome || '')}"></label>
+      <label>Seu zap, com DDD<input id="tel" type="tel" inputmode="numeric" maxlength="16" autocomplete="tel-national" value="${esc(g.tel || '')}"></label>
+      <button class="principal" id="confirma">Confirmar</button><p class="erro" id="erro" role="alert"></p></form>`;
+    $modal.hidden = false; fundo(true);
+    (g.nome ? (g.tel ? $('confirma') : $('tel')) : $('nome')).focus();
+  }
+  /** gravando o pedido ela não fecha no toque, só quando a resposta chega (sempre) */
+  const fechaGaveta = (sempre = false) => { if ($modal.hidden || (!sempre && $('confirma').disabled)) return; $modal.hidden = true; $modal.innerHTML = ''; fundo(false); $('marcar')?.focus(); };
   const erro = (/** @type {string} */ t) => ($('erro').textContent = t);
 
   async function confirma() {
     const nome = $('nome').value.trim();
     // o zap com DDD, só os números (sem o 55 e sem o 0 da operadora)
     const tel = $('tel').value.replace(/\D/g, '').replace(/^0+/, '').replace(/^55(?=\d{10,11}$)/, '');
-    if (!nome) return erro('põe seu nome');
-    if (!/^\d{10,11}$/.test(tel)) return erro('põe seu zap com DDD');
+    if (!nome) return erro('Falta o nome');
+    if (!/^\d{10,11}$/.test(tel)) return erro('Falta o zap com DDD');
     const g = guarda(); g.nome = nome; g.tel = tel; grava(g);
+    // um toque só: enquanto grava, o botão não responde
+    $('confirma').disabled = true; erro('');
     await marca();
   }
 
   async function marca() {
     const g = guarda();
     const r = await fetch(`${DB}/pedidos/${dia}/${hora}.json`, { method: 'PUT', body: JSON.stringify({ nome: g.nome, tel: g.tel, em: { '.sv': 'timestamp' } }) }).catch(() => null);
-    if (!r || !r.ok) { hora = ''; await abre('hora'); return erro('esse horário acabou de sair, escolhe outro'); }
+    if (!r || (!r.ok && r.status !== 401)) { $('confirma').disabled = false; return erro('Sem conexão, tenta de novo'); }
+    if (!r.ok) {
+      await leDia(dia);
+      // a resposta de antes pode ter se perdido com o pedido já gravado: se quem tá na hora sou eu, valeu
+      if (agenda[dia]?.[hora]?.tel !== g.tel) { hora = ''; aviso = 'Esse horário acabou de sair, escolhe outro'; fechaGaveta(true); return pinta(); }
+    }
     const velho = (g.meus || []).slice(-1)[0];
     // remarcou: o horário velho só sai depois que o novo gravou
     if (remarcando && velho && ehDia(velho.dia) && ehHora(velho.hora)) await fetch(`${DB}/pedidos/${velho.dia}/${velho.hora}.json`, { method: 'DELETE' }).catch(() => null);
     g.meus = [{ dia, hora }];
     grava(g);
     remarcando = false; hora = '';
-    fecha();
+    fechaGaveta(true);
     await cliente();
   }
 
@@ -153,10 +196,10 @@
     fetch(`${DB}/entradas/${encodeURIComponent(s)}.json`, { method: 'PUT', body: JSON.stringify({ '.sv': 'timestamp' }) }).then(r => r.ok, () => false);
 
   function portaria(/** @type {boolean} */ criar, /** @type {string} */ msg = '') {
-    $app.innerHTML = `<section class="cartao"><h2>${criar ? `${BARBEIRO}, cria sua senha` : `agenda do ${BARBEIRO}`}</h2>
+    $app.innerHTML = `<div class="tela"><h1>${criar ? `${BARBEIRO}, cria sua senha` : `Agenda do ${BARBEIRO}`}</h1><section class="painel">
       <input id="senha" type="password" placeholder="${criar ? 'nova senha (6 ou mais)' : 'senha'}" autocomplete="${criar ? 'new-password' : 'current-password'}">
       ${criar ? '<input id="senha2" type="password" placeholder="repete a senha" autocomplete="new-password">' : ''}
-      <button class="principal" id="${criar ? 'criaSenha' : 'entra'}">${criar ? 'criar senha' : 'entrar'}</button><p class="erro" id="erro">${esc(msg)}</p></section>`;
+      <button class="principal" id="${criar ? 'criaSenha' : 'entra'}">${criar ? 'criar senha' : 'entrar'}</button><p class="erro" id="erro" role="alert">${esc(msg)}</p></section></div>`;
   }
 
   async function criaSenha() {
@@ -180,13 +223,14 @@
   async function barbeiro() {
     if (!minhaSenha()) return portaria(criando);
     const dias = proximosDias();
-    const todos = await Promise.all(dias.map(d => lePedidos(d).catch(() => ({}))));
+    const todos = await Promise.all(dias.map(lePedidos)).catch(() => null);
+    if (!todos) return void ($app.innerHTML = `<div class="tela"><h1>Agenda do ${BARBEIRO}</h1><section class="painel"><p>Não deu pra ver os pedidos. Confere a internet.</p><button class="claro" id="denovo">Tentar de novo</button></section></div>`);
     // na ordem do horário, de cima pra baixo; o pedido que veio pelo zap (&pedido=) fica marcado
     const linhas = dias.flatMap((d, i) => Object.keys(todos[i]).sort().map(h => [h, todos[i][h]]).map(([h, p]) => `<div class="pedido ${p.ok ? 'ok' : 'espera'}${alvoZap === d + '/' + h ? ' alvo' : ''}">
       <span>${rotulo(d)} ${hhDe(h)} · ${esc(p.nome)}${p.tel ? `<br><a class="tel" href="https://wa.me/55${p.tel}" target="_blank" rel="noopener">${ic('zap')} ${telBonito(p.tel)}</a>` : ''}</span>
       ${p.ok ? `<span class="status ok">${ic('ok')} aceito</span>` : `<button data-aceita="${d}/${h}">${ic('ok')} aceitar</button>`}</div>`));
-    $app.innerHTML = `<section class="cartao"><h2>agenda do ${BARBEIRO}</h2>${linhas.join('') || '<p class="vazio">nenhum pedido ainda</p>'}
-      <p class="erro" id="erro"></p></section>`;
+    $app.innerHTML = `<div class="tela"><h1>Agenda do ${BARBEIRO}</h1><section class="painel">${linhas.join('') || '<p class="vazio">nenhum pedido ainda</p>'}
+      <p class="erro" id="erro" role="alert"></p></section></div>`;
   }
 
   async function aceita(/** @type {string} */ alvo) {
@@ -208,20 +252,19 @@
     if (b.dataset.aceita) return aceita(b.dataset.aceita);
     if (b.id === 'entra') return entra();
     if (b.id === 'criaSenha') return criaSenha();
-    if (b.dataset.dia) { dia = b.dataset.dia; hora = ''; turno = ''; abre('hora'); }
-    else if (b.dataset.turno) {
-      // trocar de aba não lê o banco de novo
-      turno = b.dataset.turno;
-      $modal.querySelectorAll('[data-turno]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
-      $modal.querySelectorAll('[data-salao]').forEach(x => { /** @type {HTMLElement} */ (x).hidden = x.getAttribute('data-salao') !== turno; });
-    }
-    else if (b.dataset.hora) { hora = b.dataset.hora; abre('confirmar'); }
-    else if (b.dataset.volta) abre(b.dataset.volta);
-    else if (b.id === 'confirma') confirma();
-    else if (b.id === 'remarca') { remarcando = true; cliente(); }
-    else if (b.id === 'volta') { remarcando = false; hora = ''; cliente(); }
+    if (b.id === 'denovo') return ehBarbeiro ? barbeiro() : cliente();
+    if (b.dataset.dia) { dia = b.dataset.dia; hora = ''; aviso = ''; tocouDia = true; pinta(); leDia(dia).then(() => { if (hora && !livre(dia, hora)) hora = ''; if (!meu || remarcando) pinta(); }); }
+    else if (b.dataset.hora) { hora = b.dataset.hora; aviso = ''; pinta(); }
+    else if (b.id === 'marcar') abreGaveta();
+    else if (b.id === 'fecha') fechaGaveta();
+    else if (b.id === 'remarca') { remarcando = true; dia = ''; cliente(); }
+    else if (b.id === 'volta') { remarcando = false; cliente(); }
   });
+  // o Enter do teclado do celular também confirma; tocar fora da gaveta ou o Esc fecha
+  $modal.addEventListener('submit', e => { e.preventDefault(); if (!$('confirma').disabled) confirma(); });
+  $modal.addEventListener('click', e => { if (e.target === $modal) fechaGaveta(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') fechaGaveta(); });
 
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-  (ehBarbeiro ? barbeiro() : cliente()).catch(() => ($app.innerHTML = '<p class="erro cartao">sem conexão, tenta de novo</p>'));
+  (ehBarbeiro ? barbeiro() : cliente()).catch(() => ($app.innerHTML = '<div class="tela"><section class="painel"><p class="erro">sem conexão, tenta de novo</p></section></div>'));
 })();
