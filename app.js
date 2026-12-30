@@ -55,9 +55,11 @@
   const apelido = (/** @type {string} */ dia) => { const d = new Date(), hoje = iso(d); d.setDate(d.getDate() + 1); return dia === hoje ? 'hoje' : dia === iso(d) ? 'amanhã' : ''; };
   const porExtenso = (/** @type {string} */ dia) => (apelido(dia) ? apelido(dia) + ', ' : '') + rotulo(dia);
 
+  /** internet que travou vira erro em 15 s, em vez de deixar o cliente esperando (celular velho não tem o timeout) */
+  const banco = (/** @type {string} */ caminho, /** @type {RequestInit} */ o = {}) => fetch(`${DB}/${caminho}.json`, { signal: AbortSignal.timeout?.(15000), ...o });
   // sem resposta boa do banco, dá erro: horário que não deu pra ler nunca aparece como livre
   const lePedidos = async (/** @type {string} */ dia) => {
-    const r = await fetch(`${DB}/pedidos/${dia}.json`);
+    const r = await banco(`pedidos/${dia}`);
     if (!r.ok) throw new Error('banco: ' + r.status);
     return clean(await r.json());
   };
@@ -66,12 +68,14 @@
   // o dia e a hora numa tela só; nome e zap na gaveta que sobe. com pedido em aberto, só o pedido na tela
   const $modal = /** @type {HTMLElement} */ (document.getElementById('modal'));
   const $ = (/** @type {string} */ id) => /** @type {HTMLInputElement} */ (document.getElementById(id));
-  let dia = '', hora = '', aviso = '', remarcando = false, tocouDia = false;
+  let dia = '', hora = '', aviso = '', remarcando = false, tocouDia = false, semVer = false;
+  /** o que a gaveta aberta vai marcar: a tela atrás pode mudar, isto não */ let escolha = { dia: '', hora: '' };
   /** @type {{ dia: string, hora: string, p: Pedido } | null} */ let meu = null;
   /** os pedidos de cada dia: sem a chave ainda tá lendo, null não deu pra ler @type {Record<string, Record<string, Pedido> | null>} */
   const agenda = {};
   const leDia = async (/** @type {string} */ d) => { agenda[d] = await lePedidos(d).catch(() => null); };
-  const livre = (/** @type {string} */ d, /** @type {string} */ h) => !!agenda[d] && !agenda[d][h] && !(d === iso(new Date()) && minutos(h) <= agoraMin());
+  const passou = (/** @type {string} */ d, /** @type {string} */ h) => { const hoje = iso(new Date()); return d < hoje || (d === hoje && minutos(h) <= agoraMin()); };
+  const livre = (/** @type {string} */ d, /** @type {string} */ h) => !!agenda[d] && !agenda[d][h] && !passou(d, h);
   const vagas = (/** @type {string} */ d, hs = HORAS) => hs.filter(h => livre(d, h)).length;
   const nVagas = (/** @type {number} */ n) => (n === 0 ? 'lotado' : n === 1 ? '1 livre' : n + ' livres');
 
@@ -85,9 +89,10 @@
   }
 
   async function cliente() {
-    meu = await meuPedido().catch(() => null);
+    // sem internet não dá pra dizer que o pedido sumiu: fica o último que a tela sabia, ou o aviso de que não deu pra ver
+    try { meu = await meuPedido(); semVer = false; } catch { semVer = !meu; }
     if (!meu) remarcando = false;
-    if (meu && !remarcando) return pinta(true);
+    if (semVer || (meu && !remarcando)) return pinta(true);
     await abreAgenda();
   }
 
@@ -102,23 +107,50 @@
     await lendo[dias.indexOf(dia)];
     pinta();
     await Promise.all(lendo);
-    if (!tocouDia && !vagas(dia)) dia = dias.find(d => vagas(d)) || dia;
+    const pula = !tocouDia && !hora && !vagas(dia);
+    if (pula) dia = dias.find(d => vagas(d)) || dia;
     pinta();
+    if (pula) $app.querySelector('[data-dia][aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   }
+
+  /** o app ficou aberto e a pessoa voltou: as horas andaram e alguém pode ter marcado */
+  async function volteiPraTela() {
+    if (!$modal.hidden || (meu && !remarcando)) return;
+    if (semVer) return cliente();
+    const dias = proximosDias(true);
+    if (!dias.includes(dia)) return abreAgenda();
+    await Promise.all(dias.map(leDia));
+    confere();
+  }
+  /** chegou leitura nova: a hora escolhida só cai se saiu, e nunca com a gaveta aberta */
+  const confere = () => {
+    if (!$modal.hidden) return;
+    if (hora && !livre(dia, hora)) hora = '';
+    if (!meu || remarcando) pinta();
+  };
+  /** a hora que a pessoa queria não dá mais: diz por quê, à vista e em voz alta */
+  const perdeu = (/** @type {string} */ porque) => {
+    hora = ''; aviso = porque; fechaGaveta(true);
+    if (proximosDias(true).includes(dia)) pinta(); else abreAgenda(); // virou o dia com o app aberto
+    $('aviso')?.focus();
+  };
 
   const telaMarcar = () => {
     const leu = dia in agenda;
     const botaoDia = (/** @type {string} */ d) => `<button data-dia="${d}" aria-pressed="${d === dia}" aria-label="${porExtenso(d)}${agenda[d] ? ', ' + nVagas(vagas(d)) : ''}"><small>${apelido(d) === 'hoje' ? 'hoje' : rotulo(d).slice(0, 3)}</small>${+d.slice(8)}<i>${agenda[d] ? nVagas(vagas(d)) : '&nbsp;'}</i></button>`;
-    const turno = (/** @type {string} */ nome, /** @type {string[]} */ hs) => `<h2>${nome}<span>${leu ? nVagas(vagas(dia, hs)) : ''}</span></h2>
+    const turno = (/** @type {string} */ nome, /** @type {string[]} */ hs) => `<h2>${nome}<span>${!leu ? '' : hs.every(h => passou(dia, h)) ? 'já passou' : nVagas(vagas(dia, hs))}</span></h2>
       <div class="horas${leu ? '' : ' lendo'}">${hs.map(h => `<button data-hora="${h}" aria-pressed="${h === hora}"${livre(dia, h) ? '' : ' disabled'}>${hhDe(h)}</button>`).join('')}</div>`;
     return `<h1>${remarcando ? 'Pra quando?' : 'Que dia é bom?'}</h1>
       <div class="dias">${proximosDias(true).map(botaoDia).join('')}</div>
-      <div class="painel"><p class="erro" role="status">${aviso}</p>${agenda[dia] === null
+      <div class="painel"><p class="erro" id="aviso" role="status" tabindex="-1">${aviso}</p>${agenda[dia] === null
         ? '<p>Não deu pra ver os horários. Confere a internet.</p><button class="claro" id="denovo">Tentar de novo</button>'
         : turno('Manhã', MANHA) + turno('Tarde', TARDE)}
         ${remarcando ? '<button class="claro" id="volta">Deixar como está</button>' : ''}</div>
       ${hora ? `<div class="escolhida"><b>${hhDe(hora)}<small>${porExtenso(dia)}</small></b><button class="principal" id="marcar">Marcar</button></div>` : ''}`;
   };
+
+  const telaSemVer = () => `<h1>Seu pedido</h1>
+      <div class="painel"><p>Não deu pra ver seu pedido. Confere a internet.</p><button class="claro" id="denovo">Tentar de novo</button></div>`;
 
   // o pedido em aberto, como um passe
   const telaPedido = (/** @type {{ dia: string, hora: string, p: Pedido }} */ m) => `<h1>${m.p.ok ? 'Tá marcado' : 'Quase lá'}</h1>
@@ -133,7 +165,7 @@
   function pinta(entra = false) {
     const rola = $app.querySelector('.painel')?.scrollTop || 0, lado = $app.querySelector('.dias')?.scrollLeft || 0;
     const f = /** @type {HTMLElement} */ (document.activeElement), chave = f?.id ? '#' + f.id : ['dia', 'hora'].filter(k => f?.dataset?.[k]).map(k => `[data-${k}="${f.dataset[k]}"]`)[0];
-    $app.innerHTML = `<div class="tela${entra ? ' entra' : ''}">${meu && !remarcando ? telaPedido(meu) : telaMarcar()}</div>`;
+    $app.innerHTML = `<div class="tela${entra ? ' entra' : ''}">${semVer ? telaSemVer() : meu && !remarcando ? telaPedido(meu) : telaMarcar()}</div>`;
     if (!entra) { const p = $app.querySelector('.painel'), l = $app.querySelector('.dias'); if (p) p.scrollTop = rola; if (l) l.scrollLeft = lado; }
     if (chave) /** @type {HTMLElement | null} */ (document.querySelector(chave))?.focus({ preventScroll: true });
   }
@@ -142,6 +174,7 @@
   const fundo = (/** @type {boolean} */ parado) => { for (const e of [document.querySelector('header'), $app]) e?.toggleAttribute('inert', parado); };
   function abreGaveta() {
     const g = guarda();
+    escolha = { dia, hora };
     $modal.innerHTML = `<form class="gaveta" role="dialog" aria-modal="true" aria-labelledby="titulo" novalidate><button type="button" class="fecha" id="fecha" aria-label="fechar"></button>
       <h2 id="titulo">${porExtenso(dia)} às ${hhDe(hora)}</h2>
       <label>Seu nome<input id="nome" maxlength="40" autocomplete="given-name" value="${esc(g.nome || '')}"></label>
@@ -167,22 +200,46 @@
   }
 
   async function marca() {
-    const g = guarda();
-    const r = await fetch(`${DB}/pedidos/${dia}/${hora}.json`, { method: 'PUT', body: JSON.stringify({ nome: g.nome, tel: g.tel, em: { '.sv': 'timestamp' } }) }).catch(() => null);
-    if (!r || (!r.ok && r.status !== 401)) { $('confirma').disabled = false; return erro('Sem conexão, tenta de novo'); }
-    if (!r.ok) {
-      await leDia(dia);
-      // a resposta de antes pode ter se perdido com o pedido já gravado: se quem tá na hora sou eu, valeu
-      if (agenda[dia]?.[hora]?.tel !== g.tel) { hora = ''; aviso = 'Esse horário acabou de sair, escolhe outro'; fechaGaveta(true); return pinta(); }
+    const { dia: d, hora: h } = escolha, { nome, tel } = guarda();
+    if (passou(d, h)) return perdeu('Esse horário já passou, escolhe outro');
+    const r = await banco(`pedidos/${d}/${h}`, { method: 'PUT', body: JSON.stringify({ nome, tel, em: { '.sv': 'timestamp' } }) }).catch(() => null);
+    if (!r || (!r.ok && r.status !== 401)) {
+      // pode ter gravado e só a resposta ter se perdido: se a pessoa acabar em outra hora, esta é solta
+      solta({ dia: d, hora: h, tel });
+      $('confirma').disabled = false; return erro('Sem conexão, tenta de novo');
     }
-    const velho = (g.meus || []).slice(-1)[0];
-    // remarcou: o horário velho só sai depois que o novo gravou
-    if (remarcando && velho && ehDia(velho.dia) && ehHora(velho.hora)) await fetch(`${DB}/pedidos/${velho.dia}/${velho.hora}.json`, { method: 'DELETE' }).catch(() => null);
-    g.meus = [{ dia, hora }];
+    if (!r.ok) {
+      await leDia(d);
+      // a resposta de antes pode ter se perdido com o pedido já gravado: se quem tá na hora sou eu, valeu
+      const p = agenda[d]?.[h];
+      if (p?.tel !== tel || p?.nome !== nome) return perdeu('Esse horário acabou de sair, escolhe outro');
+    }
+    const g = guarda(), velho = (g.meus || []).slice(-1)[0];
+    // o pedido novo fica guardado antes de tudo; o horário velho só sai depois
+    g.meus = [{ dia: d, hora: h }];
+    g.soltar = (g.soltar || []).filter((/** @type {any} */ v) => v.dia !== d || v.hora !== h);
     grava(g);
+    if (remarcando && meu && velho && (velho.dia !== d || velho.hora !== h)) solta({ ...velho, tel: meu.p.tel });
+    await soltaVelhos();
+    meu = { dia: d, hora: h, p: { nome, tel, em: 0 } };
     remarcando = false; hora = '';
     fechaGaveta(true);
     await cliente();
+  }
+
+  // os horários que este aparelho largou e ainda não saíram do banco: sem internet na hora, tenta de novo na próxima visita
+  const solta = (/** @type {{ dia: string, hora: string, tel: string }} */ v) => { const g = guarda(); g.soltar = [...(g.soltar || []), v].slice(-5); grava(g); };
+  async function soltaVelhos() {
+    for (const v of guarda().soltar || []) {
+      try {
+        if (ehDia(v.dia) && ehHora(v.hora)) {
+          // só apaga se ainda é meu: outra pessoa pode ter pego
+          const p = (await lePedidos(v.dia))[v.hora];
+          if (p && p.tel === v.tel && !(await banco(`pedidos/${v.dia}/${v.hora}`, { method: 'DELETE' })).ok) continue;
+        }
+        const g = guarda(); g.soltar = (g.soltar || []).filter((/** @type {any} */ x) => x.dia !== v.dia || x.hora !== v.hora); grava(g);
+      } catch {}
+    }
   }
 
   // ---------- barbeiro ----------
@@ -193,7 +250,7 @@
   const senhaOk = (/** @type {string} */ s) => s.length >= 6 && !/[.$#[\]/]/.test(s);
   const minhaSenha = () => guarda().senha || '';
   const prova = (/** @type {string} */ s) =>
-    fetch(`${DB}/entradas/${encodeURIComponent(s)}.json`, { method: 'PUT', body: JSON.stringify({ '.sv': 'timestamp' }) }).then(r => r.ok, () => false);
+    banco(`entradas/${encodeURIComponent(s)}`, { method: 'PUT', body: JSON.stringify({ '.sv': 'timestamp' }) }).then(r => r.ok, () => false);
 
   function portaria(/** @type {boolean} */ criar, /** @type {string} */ msg = '') {
     $app.innerHTML = `<div class="tela"><h1>${criar ? `${BARBEIRO}, cria sua senha` : `Agenda do ${BARBEIRO}`}</h1><section class="painel">
@@ -206,7 +263,7 @@
     const s = $('senha').value;
     if (!senhaOk(s)) return erro('6 letras ou mais, sem . $ # [ ] /');
     if (s !== $('senha2').value) return erro('as duas senhas tão diferentes');
-    const r = await fetch(`${DB}/senhas/${encodeURIComponent(s)}.json`, { method: 'PUT', body: 'true' }).catch(() => null);
+    const r = await banco(`senhas/${encodeURIComponent(s)}`, { method: 'PUT', body: 'true' }).catch(() => null);
     if (!r || !r.ok) return portaria(false, r ? 'a senha já foi criada: entra com ela' : 'sem conexão, tenta de novo');
     const g = guarda(); g.senha = s; grava(g);
     history.replaceState(null, '', '?admin');
@@ -229,13 +286,15 @@
     const linhas = dias.flatMap((d, i) => Object.keys(todos[i]).sort().map(h => [h, todos[i][h]]).map(([h, p]) => `<div class="pedido ${p.ok ? 'ok' : 'espera'}${alvoZap === d + '/' + h ? ' alvo' : ''}">
       <span>${rotulo(d)} ${hhDe(h)} · ${esc(p.nome)}${p.tel ? `<br><a class="tel" href="https://wa.me/55${p.tel}" target="_blank" rel="noopener">${ic('zap')} ${telBonito(p.tel)}</a>` : ''}</span>
       ${p.ok ? `<span class="status ok">${ic('ok')} aceito</span>` : `<button data-aceita="${d}/${h}">${ic('ok')} aceitar</button>`}</div>`));
+    const rola = $app.querySelector('.painel')?.scrollTop || 0;
     $app.innerHTML = `<div class="tela"><h1>Agenda do ${BARBEIRO}</h1><section class="painel">${linhas.join('') || '<p class="vazio">nenhum pedido ainda</p>'}
       <p class="erro" id="erro" role="alert"></p></section></div>`;
+    /** @type {HTMLElement} */ ($app.querySelector('.painel')).scrollTop = rola; // aceitou um, continua onde tava
   }
 
   async function aceita(/** @type {string} */ alvo) {
     const [d, h] = alvo.split('/');
-    const r = await fetch(`${DB}/.json`, { method: 'PATCH', body: JSON.stringify({ [`pedidos/${d}/${h}/ok`]: true, [`aceites/${d}/${h}`]: { s: minhaSenha(), em: { '.sv': 'timestamp' } } }) }).catch(() => null);
+    const r = await banco('', { method: 'PATCH', body: JSON.stringify({ [`pedidos/${d}/${h}/ok`]: true, [`aceites/${d}/${h}`]: { s: minhaSenha(), em: { '.sv': 'timestamp' } } }) }).catch(() => null);
     if (r?.status === 401) { const g = guarda(); delete g.senha; grava(g); return portaria(false, 'a senha mudou: entra de novo'); }
     if (!r || !r.ok) return erro('não deu, tenta de novo');
     await barbeiro();
@@ -253,18 +312,24 @@
     if (b.id === 'entra') return entra();
     if (b.id === 'criaSenha') return criaSenha();
     if (b.id === 'denovo') return ehBarbeiro ? barbeiro() : cliente();
-    if (b.dataset.dia) { dia = b.dataset.dia; hora = ''; aviso = ''; tocouDia = true; pinta(); leDia(dia).then(() => { if (hora && !livre(dia, hora)) hora = ''; if (!meu || remarcando) pinta(); }); }
-    else if (b.dataset.hora) { hora = b.dataset.hora; aviso = ''; pinta(); }
+    if (b.dataset.dia) { dia = b.dataset.dia; hora = ''; aviso = ''; tocouDia = true; pinta(); leDia(dia).then(confere); }
+    else if (b.dataset.hora) { if (passou(dia, b.dataset.hora)) return perdeu('Esse horário já passou, escolhe outro'); hora = b.dataset.hora; aviso = ''; pinta(); }
     else if (b.id === 'marcar') abreGaveta();
     else if (b.id === 'fecha') fechaGaveta();
-    else if (b.id === 'remarca') { remarcando = true; dia = ''; cliente(); }
-    else if (b.id === 'volta') { remarcando = false; cliente(); }
+    else if (b.id === 'remarca') { remarcando = true; dia = aviso = ''; cliente(); }
+    else if (b.id === 'volta') { remarcando = false; aviso = ''; cliente(); }
   });
   // o Enter do teclado do celular também confirma; tocar fora da gaveta ou o Esc fecha
   $modal.addEventListener('submit', e => { e.preventDefault(); if (!$('confirma').disabled) confirma(); });
-  $modal.addEventListener('click', e => { if (e.target === $modal) fechaGaveta(); });
+  let fora = false; // o toque tem que começar fora também: arrastar o texto do campo pra fora não fecha
+  $modal.addEventListener('pointerdown', e => { fora = e.target === $modal; });
+  $modal.addEventListener('click', e => { if (fora && e.target === $modal) fechaGaveta(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') fechaGaveta(); });
 
+  if (!ehBarbeiro) {
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') volteiPraTela(); });
+    soltaVelhos();
+  }
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   (ehBarbeiro ? barbeiro() : cliente()).catch(() => ($app.innerHTML = '<div class="tela"><section class="painel"><p class="erro">sem conexão, tenta de novo</p></section></div>'));
 })();

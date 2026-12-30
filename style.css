@@ -54,6 +54,7 @@ h2 span { font-weight: 400; font-size: 16px; color: var(--apagado); }
 .ic { width: 1.2em; height: 1.2em; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .erro { color: var(--erro); font-weight: 700; }
 .erro:empty { display: none; }
+#aviso:focus { outline: 0; }
 
 /* a hora escolhida sobe perto do dedo */
 .escolhida { position: fixed; z-index: 3; left: 14px; right: 14px; bottom: calc(16px + var(--embaixo)); max-width: 520px; margin: auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 10px 10px 20px; border-radius: 22px; background: var(--fundo); color: #fff; font-size: 21px; line-height: 1.1; }
@@ -85,6 +86,7 @@ input { display: block; width: 100%; height: 56px; margin-top: 5px; padding: 0 1
 
 /* a agenda do barbeiro */
 .pedido { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 0 12px 12px; border-top: 1px solid var(--linha); border-left: 5px solid var(--espera); }
+.pedido > :first-child { overflow-wrap: anywhere; }
 .pedido.ok { border-left-color: var(--mata); }
 .pedido.alvo { background: #fbf1cf; }
 .pedido button { flex: none; display: flex; align-items: center; gap: 7px; min-height: 50px; padding: 0 16px; border-radius: 15px; background: var(--laranja); color: var(--no-laranja); }

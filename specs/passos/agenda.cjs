@@ -10,7 +10,7 @@ class Mundo {
     if (this.abas[quem]) { await this.abas[quem].goto(this.base + '/' + busca); return (this.p = this.abas[quem]); }
     const ctx = await this.browser.newContext({ timezoneId: 'America/Sao_Paulo' });
     await ctx.clock.setSystemTime(this.agora);
-    await ctx.route(servir.DB_FALSO + '/**', async r => { if (this.semRede) return r.abort(); const q = r.request(), u = new URL(q.url());
+    await ctx.route(servir.DB_FALSO + '/**', async r => { const q = r.request(), u = new URL(q.url()); if (this.semRede || (await this.antes?.(q.method(), u.pathname)) === false) return r.abort();
       const res = this.banco.responde(q.method(), u.pathname, u.searchParams.get('auth'), q.postData());
       await r.fulfill({ status: res.status, contentType: 'application/json', body: JSON.stringify(res.corpo) }); });
     // o barbeiro dos cenários já criou a senha e entrou neste celular, a não ser que o cenário diga outra coisa
@@ -129,6 +129,39 @@ Dado('que o celular está sem internet', ({ mundo }) => { mundo.semRede = true; 
 Então('nenhum horário aparece', ({ mundo }) => expect(mundo.p.locator('[data-hora]')).toHaveCount(0));
 Quando('a internet volta e {word} tenta de novo', async ({ mundo }, _quem) => { mundo.semRede = false; await mundo.p.getByRole('button', { name: 'Tentar de novo' }).click(); });
 Quando('o horário de {int}h de hoje sai enquanto {word} escreve', ({ mundo }, h, _quem) => mundo.banco.pede(HOJE, hora(h), 'Fulano'));
+// a releitura do dia (que o toque nele dispara) só responde, e com erro, quando o pedido já tá sendo gravado
+Quando('{word} marca 10h de hoje e a releitura do dia falha no meio', async ({ mundo }, quem) => {
+  const p = await mundo.abre(quem);
+  await expect(p.getByRole('button', { name: 'ter 10/3' })).toHaveAccessibleName(/20 livres/);
+  let gravando; const gravou = new Promise(r => { gravando = r; });
+  mundo.antes = async (m, c) => {
+    if (m === 'GET' && c.includes(HOJE)) { await gravou; return false; }
+    if (m === 'PUT') { gravando(); await p.waitForTimeout(400); mundo.antes = null; }
+  };
+  await escolhe(p, 10, { nome: quem });
+  await expect(p.locator('#modal')).toBeHidden();
+});
+Quando('o celular fica aberto até as {int}h', async ({ mundo }, h) => {
+  await expect(mundo.p.locator('.dias i').last()).toContainText('livre'); // já leu todos os dias
+  await mundo.p.context().clock.setSystemTime(Date.parse(`${HOJE}T${h}:00:00-03:00`));
+});
+Quando('{word} volta pro app', ({ mundo }, _quem) => mundo.p.evaluate(() => void document.dispatchEvent(new Event('visibilitychange'))));
+Quando('{word} toca no horário de {int}h', ({ mundo }, _quem, h) => mundo.p.getByRole('button', { name: `${h}:00`, exact: true }).click());
+Quando('{word} remarca pro horário de 11h em duas abas', async ({ mundo }, quem) => {
+  const a = await mundo.abre(quem), b = await a.context().newPage();
+  await b.goto(mundo.base + '/');
+  for (const p of [a, b]) { await p.getByRole('button', { name: 'remarcar' }).click(); await expect(p.getByRole('button', { name: '11:00', exact: true })).toBeEnabled(); }
+  for (const p of [a, b]) {
+    await p.getByRole('button', { name: '11:00', exact: true }).click();
+    await p.getByRole('button', { name: 'Marcar', exact: true }).click();
+    await p.getByRole('button', { name: 'confirmar' }).click();
+    await expect(p.locator('#meu')).toContainText('11:00');
+  }
+});
+Dado('que a internet cai na hora de soltar um horário', ({ mundo }) => { mundo.antes = async m => m !== 'DELETE'; });
+Quando('a internet volta', ({ mundo }) => { mundo.antes = null; });
+Então('no banco, o horário de {int}h de hoje está solto', ({ mundo }, h) => expect.poll(() => mundo.banco.pedidos[HOJE]?.[hora(h)]).toBeUndefined());
+Então('no banco, o horário de {int}h de hoje é de {word}', ({ mundo }, h, quem) => expect.poll(() => mundo.banco.pedidos[HOJE]?.[hora(h)]?.nome).toBe(quem));
 Quando('{word} confirma com nome e zap', async ({ mundo }, quem) => {
   await mundo.p.getByLabel('Seu nome').fill(quem);
   await mundo.p.getByLabel('Seu zap, com DDD').fill('79999991234');

@@ -35,6 +35,33 @@ Funcionalidade: Agendar corte na Varanda
     Então aparece "Esse horário acabou de sair"
     E o horário de 10h está ocupado
 
+  Cenário: a internet que oscila no meio não some com o pedido
+    Quando Bruno marca 10h de hoje e a releitura do dia falha no meio
+    Então Bruno vê "10:00"
+
+  Cenário: com o app aberto há horas, o horário que passou não dá pra marcar
+    Quando Bruno abre o link
+    E o celular fica aberto até as 15h
+    E Bruno toca no horário de 10h
+    Então aparece "Esse horário já passou"
+    E o horário de 10h está ocupado
+
+  Cenário: quem volta pro app vê os horários de agora
+    Quando Bruno abre o link
+    E o celular fica aberto até as 15h
+    E Bruno volta pro app
+    Então o horário de 10h está ocupado
+    E aparece "já passou"
+    E o horário de 16h está livre
+
+  Cenário: sem internet, quem já tem pedido não acha que perdeu
+    Dado que Ana pediu o horário de 10h de hoje
+    E que o celular está sem internet
+    Quando Ana abre o link
+    Então aparece "Não deu pra ver seu pedido"
+    Quando a internet volta e Ana tenta de novo
+    Então ela vê só o pedido, com o botão de remarcar
+
   Cenário: dá pra pegar meia hora
     Quando Ana marca o horário das "10:30" de hoje
     Então Ana vê "10:30"
@@ -68,6 +95,22 @@ Funcionalidade: Agendar corte na Varanda
     Quando Ana remarca pro horário de 11h de hoje
     Então Ana vê "11:00"
     E na agenda do barbeiro Ana está só às 11h
+
+  Cenário: remarcar em duas abas não apaga o horário novo
+    Dado que Ana pediu o horário de 10h de hoje
+    Quando Ana remarca pro horário de 11h em duas abas
+    Então no banco, o horário de 11h de hoje é de Ana
+    E no banco, o horário de 10h de hoje está solto
+
+  Cenário: se a internet cai na remarcação, o horário antigo é solto na próxima visita
+    Dado que Ana pediu o horário de 10h de hoje
+    E que a internet cai na hora de soltar um horário
+    Quando Ana remarca pro horário de 11h de hoje
+    Então no banco, o horário de 10h de hoje é de Ana
+    Quando a internet volta
+    E Ana abre o link
+    Então no banco, o horário de 10h de hoje está solto
+    E Ana vê "11:00"
 
   Cenário: o pedido vai pro zap do Luique com o link pra aceitar
     Quando Ana marca o horário de 10h de hoje
