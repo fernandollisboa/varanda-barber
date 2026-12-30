@@ -13,7 +13,7 @@ body{min-height:100vh;background:var(--capa);color:var(--bic);font:700 22px/var(
 /* a folha pautada: a linha da margem e as pautas mandam na grade de tudo */
 .caderno{position:relative;max-width:470px;margin:auto;padding:0 44px 0 0}
 .folha{position:relative;background:linear-gradient(90deg,transparent 61px,var(--margem) 61px 63px,transparent 63px),repeating-linear-gradient(0deg,transparent 0 calc(var(--L) - 1px),var(--pauta) calc(var(--L) - 1px) var(--L)),var(--folha);padding:0 12px var(--L) 0;box-shadow:0 2px 0 #e4e2d2,0 4px 0 #c9c7b4,0 6px 0 #e4e2d2,0 14px 22px #0006}
-.folha>*{padding-left:74px}
+.folha>*,.rodape>*{padding-left:74px}.folha>.paginas{padding-left:0}.paginas>.rodape{padding:0}
 h1{font:400 33px/1 Pincel,cursive;color:var(--pincel);margin:0;height:calc(var(--L)*2);display:flex;align-items:end;padding-bottom:1px;gap:10px;position:relative}
 h1 .aranha{position:absolute;left:12px;bottom:4px;height:50px;color:#4a5a33}
 .data{margin:0;height:var(--L);font-size:20px;white-space:nowrap}
@@ -26,8 +26,8 @@ h1 .aranha{position:absolute;left:12px;bottom:4px;height:50px;color:#4a5a33}
 ol{list-style:none;margin:0;padding:0!important}
 li{position:relative;height:var(--L);padding-left:74px;overflow:hidden}
 li time{position:absolute;left:0;width:55px;text-align:right;color:var(--pincel);font:400 17px/calc(var(--L) + 6px) Pincel}
-li button{display:block;width:100%;height:100%;text-align:left;font-size:20px;color:#8e9aa0}
-li button:hover,li button:focus-visible{background:#fdf0a8aa;color:var(--bic);outline:0}
+li>button{display:block;width:100%;height:100%;text-align:left;font-size:19px;color:#74828a}
+li>button:hover,li>button:focus-visible{background:#fdf0a8aa;color:var(--bic);outline:0}
 li svg{display:block;width:var(--w);height:var(--L);overflow:visible}
 li svg path{fill:none;stroke:var(--bic);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 /* escrevendo na linha */
@@ -35,16 +35,15 @@ li.abre{height:calc(var(--L)*4);background:#fdf0a870}
 li.abre label{display:flex;gap:8px;height:var(--L);font-size:19px;white-space:nowrap}
 input{flex:1;height:var(--L);border:0;background:none;font:700 23px/var(--L) Bic,cursive;color:var(--bic);padding:0;outline:0;border-radius:0}
 input::placeholder{color:#8e9aa0}
-li.abre button.poe{width:auto;height:var(--L);padding:0 16px 0 14px;margin-top:6px;background:var(--pincel);color:var(--folha);font:400 19px/1 Pincel;transform:rotate(-1.2deg)}
+button.poe{display:block;width:auto;height:var(--L);padding:0 16px 0 14px;margin-top:6px;background:var(--pincel);color:var(--folha);font:400 19px/1 Pincel;transform:rotate(-1.2deg)}
 .erro{position:absolute;left:210px;bottom:-3px;margin:0;color:#b3261e;font-size:18px}
-li.meu{overflow:visible;z-index:2;color:var(--bic);font-size:25px}
+li.meu{overflow:visible;height:calc(var(--L)*2 + var(--L));z-index:2;color:var(--bic);font-size:25px}
 li.meu span{position:relative;display:inline-block;padding:0 6px}
 li.meu span svg{position:absolute;inset:-5px -12px;width:calc(100% + 24px);height:calc(100% + 8px)}
 li.meu path{stroke:#b3261e;stroke-width:2.4;stroke-dasharray:900;animation:risca .8s both}
 @keyframes risca{from{stroke-dashoffset:900}}
 .recado{margin:0;min-height:var(--L)}
-.recado.ok{font:400 25px/var(--L) Pincel;color:#3f6b2c}
-.recado button{color:var(--pincel);text-decoration:underline;font:400 18px/var(--L) Pincel;height:var(--L)}
+li.meu em{display:block;font:400 22px/var(--L) Pincel;color:#3f6b2c;white-space:nowrap}
 .conta{height:calc(var(--L)*3);display:flex;flex-direction:column}
 .conta .riscos{display:flex;gap:16px;height:var(--L);align-items:center;margin-left:4px}
 .riscos svg{height:34px;width:46px;overflow:visible}.riscos path{fill:none;stroke:var(--bic);stroke-width:2.6;stroke-linecap:round}
@@ -52,9 +51,9 @@ li.meu path{stroke:#b3261e;stroke-width:2.4;stroke-dasharray:900;animation:risca
 .riscos .novo{stroke:#3f6b2c;stroke-dasharray:60;animation:risca .5s .4s both}
 @media(min-width:900px){body{padding:36px 0}
 .caderno{max-width:1010px}.folha{padding-bottom:0}
-ol.horas{display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:column;grid-template-rows:repeat(12,auto)}
+.paginas{display:grid;grid-template-columns:1fr 1fr;padding:0!important}.rodape{grid-column:1;grid-row:2}#tarde{grid-column:2;grid-row:1/3}.paginas{grid-template-rows:auto 1fr}
 .folha{background:linear-gradient(90deg,transparent 61px,var(--margem) 61px 63px,transparent 63px) 0 0/50% 100%,linear-gradient(90deg,transparent calc(50% - 26px),#0000001f 50%,transparent calc(50% + 26px)),repeating-linear-gradient(0deg,transparent 0 calc(var(--L) - 1px),var(--pauta) calc(var(--L) - 1px) var(--L)),var(--folha)}
-li.t0{grid-column:2;grid-row:1}.rodape{position:absolute;left:0;bottom:0;width:50%;padding:0!important}.rodape>*{padding-left:74px}}
+}
 </style>
 </head>
 <body>
@@ -70,18 +69,18 @@ li.t0{grid-column:2;grid-row:1}.rodape{position:absolute;left:0;bottom:0;width:5
   // nome riscado de quem já pegou a hora: um rabisco, nunca o nome (todo mundo abre essa página)
   const rabisco = s => { let x = 0, p = 'M0 22'; const w = 70 + (s * 37) % 90; for (let i = 0; x < w; i++) { x += 5 + ((s * 13 + i * 7) % 6); p += `L${x} ${i % 2 ? 24 + (i * s) % 5 : 11 + (i * s) % 6}`; } return `<svg style="--w:${w}px" viewBox="0 0 ${w} 38" preserveAspectRatio="none" role="img" aria-label="ocupado"><path d="${p}M-3 ${16 + s % 4}Q${w / 2} ${11 + s % 5} ${w + 5} ${19 - s % 3}"/></svg>`; };
   const linha = (x, i) => {
-    const t = `<time>${V.hh(x)}</time>`, c = x === 'h1300' ? ' t0' : '';
-    if (meu && meu.d === d && meu.h === x) return `<li class="meu${c}">${t}<span>${V.esc(nome.trim())}<svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M8 26C-4 8 40 1 70 4S104 26 72 36 6 38 5 22 30 5 60 2"/></svg></span></li>`;
-    if (V.cheio(d, x)) return `<li class="${c}">${t}${rabisco(d.dia * 3 + i)}</li>`;
-    if (x === h) return `<li class="abre${c}">${t}<label>nome: <input id="nome" maxlength="40" autocomplete="given-name" value="${V.esc(nome)}"></label><label>zap: <input id="tel" type="tel" inputmode="numeric" maxlength="16" placeholder="com DDD" autocomplete="tel-national" value="${V.esc(tel)}"></label><button class="poe" id="poe">bota meu nome</button><p class="erro" id="erro" role="alert"></p></li>`;
-    return `<li class="${c}">${t}<button data-h="${x}" aria-label="${V.hh(x)} livre">${meu ? '' : i % 5 === 1 ? 'livre' : ''}</button></li>`;
+    const t = `<time>${V.hh(x)}</time>`;
+    if (meu && meu.d === d && meu.h === x) return `<li class="meu">${t}<span>${V.esc(nome.trim())}<svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M8 26C-4 8 40 1 70 4S104 26 72 36 6 38 5 22 30 5 60 2"/></svg></span>${ok ? '<em>fechou, te espero!<br>Luique</em>' : '<button class="poe" id="zap">avisa o Luique no zap</button>'}</li>`;
+    if (V.cheio(d, x)) return `<li class="">${t}${rabisco(d.dia * 3 + i)}</li>`;
+    if (x === h) return `<li class="abre">${t}<label>nome: <input id="nome" maxlength="40" autocomplete="given-name" value="${V.esc(nome)}"></label><label>zap: <input id="tel" type="tel" inputmode="numeric" maxlength="16" placeholder="com DDD" autocomplete="tel-national" value="${V.esc(tel)}"></label><button class="poe" id="poe">bota meu nome</button><p class="erro" id="erro" role="alert"></p></li>`;
+    return `<li class="">${t}<button data-h="${x}" aria-label="${V.hh(x)} livre">${meu ? '' : 'livre'}</button></li>`;
   };
   const riscos = () => { const n = V.FEITOS + (ok ? 1 : 0), g = a => { let s = ''; for (let i = 0; i < 5; i++) { const k = a * 5 + i, cl = k >= n ? 'vazio' : ok && k === n - 1 ? 'novo' : ''; s += `<path class="${cl}" d="${i < 4 ? `M${4 + i * 10} ${3 + (i % 2) * 2}L${2 + i * 10} 32` : 'M-5 27L42 8'}"/>`; } return `<svg viewBox="0 0 40 36" aria-hidden="true">${s}</svg>`; }; return `<div class="riscos" role="img" aria-label="${n} cortes">${g(0)}${g(1)}</div>`; };
   const pinta = () => {
     const n = V.META - V.FEITOS - (ok ? 1 : 0);
     $('folha').innerHTML = `<h1><span class="aranha" aria-hidden="true"></span>Varanda Barber</h1><p class="data"><b>${V.chama(d)}</b>${d.hoje || d.amanha ? `, ${d.sem} ${d.num}` : ''}</p>
-      <ol class="horas">${V.HORAS.map(linha).join('')}</ol>
-      <div class="rodape"><p class="recado ${ok ? 'ok' : ''}">${ok ? 'fechou, te espero! Luique' : meu ? `<button id="zap">avisa o Luique no zap</button>` : 'escolhe a linha e bota teu nome'}</p><div class="conta"><span>teus cortes, faltam ${n} pro de graça:</span>${riscos()}</div></div>`;
+      <div class="paginas"><ol>${V.MANHA.map(linha).join('')}</ol><ol id="tarde">${V.TARDE.map((x, i) => linha(x, i + 8)).join('')}</ol>
+      <div class="rodape"><p class="recado">${meu ? '' : 'bota teu nome numa linha'}</p><div class="conta"><span>faltam ${n} pro de graça</span>${riscos()}</div></div></div>`;
     $('orelhas').innerHTML = V.dias.map(x => `<button data-d="${x.i}" aria-pressed="${x === d}">${x.sem}<i>${x.dia}</i></button>`).join('');
   };
   document.body.addEventListener('input', e => { if (e.target.id === 'nome') nome = e.target.value; if (e.target.id === 'tel') tel = e.target.value; });
