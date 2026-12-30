@@ -55,8 +55,11 @@
   const apelido = (/** @type {string} */ dia) => { const d = new Date(), hoje = iso(d); d.setDate(d.getDate() + 1); return dia === hoje ? 'hoje' : dia === iso(d) ? 'amanhã' : ''; };
   const porExtenso = (/** @type {string} */ dia) => (apelido(dia) ? apelido(dia) + ', ' : '') + rotulo(dia);
 
-  /** internet que travou vira erro em 15 s, em vez de deixar o cliente esperando (celular velho não tem o timeout) */
-  const banco = (/** @type {string} */ caminho, /** @type {RequestInit} */ o = {}) => fetch(`${DB}/${caminho}.json`, { signal: AbortSignal.timeout?.(15000), ...o });
+  /** internet que travou vira erro em 15 s, em vez de deixar a pessoa esperando */
+  const banco = (/** @type {string} */ caminho, /** @type {RequestInit} */ o = {}) => {
+    const c = new AbortController(); setTimeout(() => c.abort(), 15000);
+    return fetch(`${DB}/${caminho}.json`, { signal: c.signal, ...o });
+  };
   // sem resposta boa do banco, dá erro: horário que não deu pra ler nunca aparece como livre
   const lePedidos = async (/** @type {string} */ dia) => {
     const r = await banco(`pedidos/${dia}`);
@@ -203,23 +206,21 @@
     const { dia: d, hora: h } = escolha, { nome, tel } = guarda();
     if (passou(d, h)) return perdeu('Esse horário já passou, escolhe outro');
     const r = await banco(`pedidos/${d}/${h}`, { method: 'PUT', body: JSON.stringify({ nome, tel, em: { '.sv': 'timestamp' } }) }).catch(() => null);
-    if (!r || (!r.ok && r.status !== 401)) {
-      // pode ter gravado e só a resposta ter se perdido: se a pessoa acabar em outra hora, esta é solta
-      solta({ dia: d, hora: h, tel });
-      $('confirma').disabled = false; return erro('Sem conexão, tenta de novo');
-    }
+    const semRede = () => { $('confirma').disabled = false; erro('Sem conexão, tenta de novo'); };
+    if (!r || (!r.ok && r.status !== 401)) return semRede();
     if (!r.ok) {
       await leDia(d);
+      if (!agenda[d]) return semRede();
       // a resposta de antes pode ter se perdido com o pedido já gravado: se quem tá na hora sou eu, valeu
       const p = agenda[d]?.[h];
       if (p?.tel !== tel || p?.nome !== nome) return perdeu('Esse horário acabou de sair, escolhe outro');
     }
-    const g = guarda(), velho = (g.meus || []).slice(-1)[0];
     // o pedido novo fica guardado antes de tudo; o horário velho só sai depois
+    const g = guarda(), velho = (g.meus || []).slice(-1)[0], ehNovo = (/** @type {any} */ v) => v.dia === d && v.hora === h;
     g.meus = [{ dia: d, hora: h }];
-    g.soltar = (g.soltar || []).filter((/** @type {any} */ v) => v.dia !== d || v.hora !== h);
+    g.soltar = (g.soltar || []).filter((/** @type {any} */ v) => !ehNovo(v));
+    if (remarcando && meu && velho && !ehNovo(velho)) g.soltar.push({ ...velho, em: velho.dia === meu.dia && velho.hora === meu.hora ? meu.p.em : 0 });
     grava(g);
-    if (remarcando && meu && velho && (velho.dia !== d || velho.hora !== h)) solta({ ...velho, tel: meu.p.tel });
     await soltaVelhos();
     meu = { dia: d, hora: h, p: { nome, tel, em: 0 } };
     remarcando = false; hora = '';
@@ -227,17 +228,18 @@
     await cliente();
   }
 
-  // os horários que este aparelho largou e ainda não saíram do banco: sem internet na hora, tenta de novo na próxima visita
-  const solta = (/** @type {{ dia: string, hora: string, tel: string }} */ v) => { const g = guarda(); g.soltar = [...(g.soltar || []), v].slice(-5); grava(g); };
+  // remarcou e o horário velho não saiu do banco (caiu a internet): tenta de novo na próxima visita. o em, a hora
+  // exata em que aquele pedido foi feito, garante que só sai ele, nunca um pedido novo no mesmo horário
   async function soltaVelhos() {
-    for (const v of guarda().soltar || []) {
+    const lista = () => /** @type {{ dia: string, hora: string, em: number }[]} */ (guarda().soltar || []);
+    for (const v of lista()) {
+      const eEsse = (/** @type {{ dia: string, hora: string }} */ x) => x.dia === v.dia && x.hora === v.hora;
       try {
-        if (ehDia(v.dia) && ehHora(v.hora)) {
-          // só apaga se ainda é meu: outra pessoa pode ter pego
-          const p = (await lePedidos(v.dia))[v.hora];
-          if (p && p.tel === v.tel && !(await banco(`pedidos/${v.dia}/${v.hora}`, { method: 'DELETE' })).ok) continue;
+        if (v.em && ehDia(v.dia) && ehHora(v.hora) && (await lePedidos(v.dia))[v.hora]?.em === v.em) {
+          if (!lista().some(eEsse)) continue; // enquanto lia, a pessoa voltou pra esse horário
+          if (!(await banco(`pedidos/${v.dia}/${v.hora}`, { method: 'DELETE' })).ok) continue;
         }
-        const g = guarda(); g.soltar = (g.soltar || []).filter((/** @type {any} */ x) => x.dia !== v.dia || x.hora !== v.hora); grava(g);
+        const g = guarda(); g.soltar = lista().filter(x => !eEsse(x)); grava(g);
       } catch {}
     }
   }

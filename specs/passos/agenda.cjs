@@ -11,7 +11,9 @@ class Mundo {
     const ctx = await this.browser.newContext({ timezoneId: 'America/Sao_Paulo' });
     await ctx.clock.setSystemTime(this.agora);
     await ctx.route(servir.DB_FALSO + '/**', async r => { const q = r.request(), u = new URL(q.url()); if (this.semRede || (await this.antes?.(q.method(), u.pathname)) === false) return r.abort();
+      const perde = this.perdeResposta && q.method() === 'PUT'; if (perde) this.perdeResposta = false;
       const res = this.banco.responde(q.method(), u.pathname, u.searchParams.get('auth'), q.postData());
+      if (perde) return r.abort(); // gravou, mas o celular não fica sabendo
       await r.fulfill({ status: res.status, contentType: 'application/json', body: JSON.stringify(res.corpo) }); });
     // o barbeiro dos cenários já criou a senha e entrou neste celular, a não ser que o cenário diga outra coisa
     if (quem === 'barbeiro' && !this.semSenha) this.banco.senhas.add(SENHA);
@@ -158,6 +160,7 @@ Quando('{word} remarca pro horário de 11h em duas abas', async ({ mundo }, quem
     await expect(p.locator('#meu')).toContainText('11:00');
   }
 });
+Dado('que a resposta do próximo pedido vai se perder', ({ mundo }) => { mundo.perdeResposta = true; });
 Dado('que a internet cai na hora de soltar um horário', ({ mundo }) => { mundo.antes = async m => m !== 'DELETE'; });
 Quando('a internet volta', ({ mundo }) => { mundo.antes = null; });
 Então('no banco, o horário de {int}h de hoje está solto', ({ mundo }, h) => expect.poll(() => mundo.banco.pedidos[HOJE]?.[hora(h)]).toBeUndefined());

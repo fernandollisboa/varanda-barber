@@ -112,6 +112,25 @@ Funcionalidade: Agendar corte na Varanda
     Então no banco, o horário de 10h de hoje está solto
     E Ana vê "11:00"
 
+  Cenário: remarcar de novo solta também o horário que ficou preso
+    Dado que Ana pediu o horário de 10h de hoje
+    E que a internet cai na hora de soltar um horário
+    Quando Ana remarca pro horário de 11h de hoje
+    E a internet volta
+    E Ana remarca pro horário de 12h de hoje
+    Então no banco, o horário de 10h de hoje está solto
+    E no banco, o horário de 11h de hoje está solto
+    E no banco, o horário de 12h de hoje é de Ana
+
+  Cenário: o pedido gravou mas a resposta se perdeu, e tentar de novo funciona
+    Dado que a resposta do próximo pedido vai se perder
+    Quando Bruno escolhe 10h de hoje
+    E Bruno confirma com nome e zap
+    Então aparece "Sem conexão, tenta de novo"
+    Quando Bruno confirma com nome e zap
+    Então Bruno vê "10:00"
+    E no banco, o horário de 10h de hoje é de Bruno
+
   Cenário: o pedido vai pro zap do Luique com o link pra aceitar
     Quando Ana marca o horário de 10h de hoje
     Então o botão do zap manda pro Luique o link do pedido de 10h de hoje
