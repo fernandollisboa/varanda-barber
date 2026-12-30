@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Varanda, layout teia</title>
+<link rel="stylesheet" href="comum.css">
+<style>
+@font-face{font-family:Saira;src:url(../fonts/SairaExtraCondensed.woff2) format('woff2');font-weight:900;font-display:swap}
+/* serigrafia de uma tinta só: verde no papel amarelo. a página inteira é o cartão */
+:root{--papel:#efd77e;--tinta:#263217}
+body{background:var(--papel);color:var(--tinta);font:900 24px/1 Saira,'Arial Narrow',Impact,sans-serif;text-transform:uppercase;min-height:100vh}
+.cartao{max-width:470px;margin:auto;padding:18px 18px 30px;display:grid;gap:14px}
+header{display:flex;justify-content:space-between;align-items:end;border-bottom:5px solid;padding-bottom:8px}
+h1{font:inherit;font-size:40px;line-height:.82;margin:0}
+header p{margin:0;font-size:19px;text-align:right;line-height:1.02}
+.teia{width:100%;display:block;overflow:visible}
+.teia line,.teia path{stroke:var(--tinta);fill:none;stroke-linecap:round;stroke-linejoin:round}
+.raio{stroke-width:2.5}.falta{stroke-width:2;stroke-dasharray:1 8}
+.fio{stroke-width:4.5}
+.fio.novo{stroke-dasharray:400;animation:tece .9s both}
+@keyframes tece{from{stroke-dashoffset:400}to{stroke-dashoffset:0}}
+.teia text{font:900 25px Saira,Impact,sans-serif;fill:var(--tinta);text-anchor:middle;dominant-baseline:central}
+.teia .chapa{fill:var(--tinta)}.teia text.claro{fill:var(--papel)}
+.teia image{transition:transform .8s}
+.saldo{display:flex;align-items:end;gap:12px;margin-top:-6px}
+.saldo b{font-size:104px;line-height:.74}
+.saldo span{font-size:29px;line-height:.98}
+.proximas{display:grid;gap:0}
+.proximas button{display:flex;justify-content:space-between;align-items:center;text-align:left;text-transform:uppercase;border-top:3px solid;height:66px;font-size:30px}
+.proximas button b{font-size:52px}
+.proximas button:last-child{border-bottom:3px solid}
+.proximas button:active,.proximas button:hover{background:var(--tinta);color:var(--papel);box-shadow:-10px 0 0 var(--tinta),10px 0 0 var(--tinta)}
+h2{font:inherit;font-size:30px;margin:6px 0 0}
+/* o verso do cartão */
+.dias{display:grid;grid-template-columns:repeat(6,1fr);border:3px solid}
+.dias button{text-transform:uppercase;height:62px;font-size:18px;border-left:3px solid;line-height:.95}
+.dias button:first-child{border-left:0}.dias i{display:block;font-style:normal;font-size:32px}
+[aria-pressed=true]{background:var(--tinta);color:var(--papel)}
+.horas{display:grid;grid-template-columns:repeat(4,1fr);gap:0 10px}
+.horas button{height:56px;font-size:36px;border-bottom:3px solid}
+.horas button:disabled{opacity:.28;text-decoration:line-through}
+input{width:100%;height:60px;border:3px solid;background:none;border-radius:0;font-size:28px;padding:0 12px;outline:0;margin-top:8px}
+input:focus{background:#fff6cf}
+input::placeholder{color:var(--tinta);opacity:.6}
+.cheio{width:100%;min-height:68px;background:var(--tinta);color:var(--papel);text-transform:uppercase;font-size:34px;margin-top:8px}
+.volta{text-transform:uppercase;text-decoration:underline;text-underline-offset:4px;height:44px;font-size:21px;justify-self:start}
+.erro{margin:6px 0 0;font-size:23px;min-height:1em}
+.marcado{border:5px solid;padding:14px}
+.marcado b{display:block;font-size:92px;line-height:.8;margin:6px 0 10px}
+@media(min-width:900px){.cartao{max-width:1060px;grid-template-columns:1fr 430px;gap:18px 70px;padding-top:34px}header{grid-column:1/-1}.esq{grid-column:1}.dir{grid-column:2;align-self:center}.teia{max-height:62vh}}
+</style>
+</head>
+<body>
+<main class="cartao">
+<header><h1>Varanda<br>Barber</h1><p>cartão do<br>freguês</p></header>
+<section class="esq" id="cartao"></section>
+<section class="dir" id="verso"></section>
+</main>
+<script src="comum.js"></script>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  let tela = 'frente', d = V.dias[0], h = '', nome = '', tel = '', ok = false;
+  // a teia: dez fios, um por corte. feito, o gomo ganha os quatro fios; o décimo é o corte de graça
+  const N = V.META, C = 200, R = [44, 82, 120, 158], pt = (i, r) => { const a = (i / N) * 2 * Math.PI - Math.PI / 2; return [C + r * Math.cos(a), C + r * Math.sin(a)]; };
+  const gomo = (i, r) => { const [a, b] = pt(i, r), [c, e] = pt(i + 1, r), [m, n] = pt(i + 0.5, r * 0.84); return `M${a} ${b}Q${m} ${n} ${c} ${e}`; };
+  const teia = () => {
+    const n = V.FEITOS + (ok ? 1 : 0); let s = '';
+    for (let i = 0; i < N; i++) { const [x, y] = pt(i, 172); s += `<line class="raio" x1="${C}" y1="${C}" x2="${x}" y2="${y}"/>`; }
+    for (let i = 0; i < N; i++) s += R.map(r => `<path class="${i < n ? 'fio' + (ok && i === n - 1 ? ' novo' : '') : 'falta'}" d="${gomo(i, r)}"/>`).join('');
+    for (let i = 0; i < N; i++) { const [x, y] = pt(i + 0.5, 178); s += i === N - 1 ? `<g transform="rotate(-12 ${x} ${y})"><rect class="chapa" x="${x - 34}" y="${y - 17}" width="68" height="34"/><text class="claro" x="${x}" y="${y + 1}">grátis</text></g>` : `<text x="${x}" y="${y}" ${i < n ? '' : 'opacity=".45"'}>${i + 1}</text>`; }
+    const [ax, ay] = pt(n - 0.5, 100);
+    return `<svg class="teia" viewBox="0 0 400 400" role="img" aria-label="${n} de ${N} cortes">${s}<g transform="translate(${ax} ${ay}) rotate(${((n - 0.5) / N) * 360})"><ellipse rx="25" ry="31" fill="#efd77e"/><image href="../logo.png" x="-25" y="-32" width="50" height="64" style="filter:brightness(0) saturate(100%) invert(15%) sepia(20%) saturate(1400%) hue-rotate(50deg)"/></g></svg>`;
+  };
+  const pinta = () => {
+    const n = V.FEITOS + (ok ? 1 : 0), f = N - n;
+    $('cartao').innerHTML = teia() + `<div class="saldo"><b>${f}</b><span>corte${f > 1 ? 's' : ''} pra fechar a teia.<br>fechou, sai de graça.</span></div>`;
+    $('verso').innerHTML = tela === 'frente' ? `<h2>próximas cadeiras</h2><div class="proximas" style="margin-top:12px">${V.proximas(3).map((p, i) => `<button data-p="${i}">${V.chama(p.d)}<b>${V.hh(p.h)}</b></button>`).join('')}<button data-t="hora">outro dia, outra hora</button></div>`
+      : tela === 'hora' ? `<div class="dias">${V.dias.map(x => `<button data-d="${x.i}" aria-pressed="${x === d}">${x.sem}<i>${x.dia}</i></button>`).join('')}</div><div class="horas" style="margin-top:8px">${V.HORAS.map(x => `<button data-h="${x}"${V.cheio(d, x) ? ' disabled' : ''}>${V.hh(x)}</button>`).join('')}</div><button class="volta" data-t="frente">voltar</button>`
+      : tela === 'quem' ? `<h2 style="font-size:58px;line-height:.86">${V.chama(d)}<br>às ${V.hh(h)}</h2><label class="so-leitor" for="nome">nome</label><input id="nome" maxlength="40" placeholder="teu nome" autocomplete="given-name" value="${V.esc(nome)}"><label class="so-leitor" for="tel">zap com DDD</label><input id="tel" type="tel" inputmode="numeric" maxlength="16" placeholder="teu zap com DDD" autocomplete="tel-national" value="${V.esc(tel)}"><button class="cheio" id="vai">é minha</button><p class="erro" id="erro" role="alert"></p><button class="volta" data-t="hora">voltar</button>`
+      : `<div class="marcado">${V.chama(d)}<b>${V.hh(h)}</b>${ok ? 'o Luique confirmou. mais um fio na teia.' : 'falta o Luique confirmar'}</div>${ok ? '' : '<button class="cheio" id="zap">avisa ele no zap</button>'}<button class="volta" data-t="hora">trocar o horário</button>`;
+  };
+  document.body.addEventListener('input', e => { if (e.target.id === 'nome') nome = e.target.value; if (e.target.id === 'tel') tel = e.target.value; });
+  document.body.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.p) { const p = V.proximas(3)[b.dataset.p]; d = p.d; h = p.h; tela = 'quem'; }
+    else if (b.dataset.t) { tela = b.dataset.t; ok = false; }
+    else if (b.dataset.d) d = V.dias[b.dataset.d];
+    else if (b.dataset.h) { h = b.dataset.h; tela = 'quem'; }
+    else if (b.id === 'vai') { const f = !nome.trim() ? 'falta o nome' : !V.zapOk(tel) ? 'falta o zap com DDD' : ''; if (f) return ($('erro').textContent = f); tela = 'marcado'; }
+    else if (b.id === 'zap') { ok = true; scrollTo({ top: 0, behavior: 'smooth' }); }
+    pinta();
+  });
+  pinta();
+}
+</script>
+</body>
+</html>

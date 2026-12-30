@@ -1,0 +1,20 @@
+// tira as fotos dos layouts de teste, no celular e no computador, em três momentos
+const pw = require('@playwright/test'), fs = require('fs'), servir = require('../../specs/_serve.cjs'), { Banco } = require('../../specs/_banco.cjs');
+const L = [['1-comanda', { h: '[data-h]:not(:disabled) >> nth=3', vai: '#vai' }], ['2-teia', { h: '[data-p] >> nth=1', vai: '#vai' }], ['3-caderno', { h: '[data-h] >> nth=2', vai: '#poe' }], ['4-cobogo', { h: '[data-h]:not(:disabled) >> nth=3', vai: '#vai' }]];
+(async () => {
+  const { srv, porta } = await servir({ banco: new Banco() }), b = await pw.chromium.launch({ channel: 'chrome' }), out = 'layouts/fotos/'; const log = [];
+  await Promise.all(L.flatMap(([n, s]) => [['celular', 390, 844, 2], ['computador', 1280, 800, 1]].map(async ([t, w, a, e]) => {
+    const c = await b.newContext({ viewport: { width: w, height: a }, deviceScaleFactor: e, timezoneId: 'America/Bahia' });
+    await c.clock.setSystemTime(Date.parse('2026-12-29T08:00:00-03:00')); const p = await c.newPage(); p.setDefaultTimeout(5000);
+    p.on('pageerror', x => log.push(`${n} ${t} ERRO ${x.message}`)); p.on('response', r => r.status() >= 400 && log.push(`${n} ${r.status()} ${r.url()}`));
+    const f = async (k, cheia) => { await p.waitForTimeout(1600); await p.screenshot({ path: `${out}${n}-${t}-${k}.png`, fullPage: cheia }); };
+    try {
+      await p.goto(`http://localhost:${porta}/layouts/${n}.html`); await p.evaluate(() => document.fonts.ready); await f('1-abre', true);
+      log.push(`${n} ${t} rolagem lateral: ${await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)}`);
+      await p.click(s.h); await p.fill('#nome', 'Fernando'); await p.fill('#tel', '79999990000'); await f('2-escolhe', true);
+      await p.click(s.vai); await f('3-pedido', true); await p.click('#zap'); await f('4-confirmado', true);
+    } catch (x) { log.push(`${n} ${t} FALHOU ${x.message.split('\n')[0]}`); }
+    await c.close();
+  })));
+  await b.close(); srv.close(); fs.writeFileSync(out + 'log.txt', log.sort().join('\n') + '\n'); console.log(log.join('\n')); process.exit(0);
+})();

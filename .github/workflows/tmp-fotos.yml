@@ -16,7 +16,7 @@ jobs:
         with: { node-version: 24, cache: npm }
       - run: npm ci --no-audit --no-fund
       - run: |
-          if [ -f layouts/ferramentas/fotos.cjs ]; then node layouts/ferramentas/fotos.cjs; else node layouts/ferramentas/revisao.cjs; fi
+          node layouts/ferramentas/fotos.cjs; [ -f layouts/fotos/hoje/v2 ] || { node layouts/ferramentas/revisao.cjs; touch layouts/fotos/hoje/v2; }
       - if: always()
         run: |
           git config user.name 'github-actions[bot]'; git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
