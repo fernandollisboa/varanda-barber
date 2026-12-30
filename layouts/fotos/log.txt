@@ -6,3 +6,7 @@
 3-caderno computador rolagem lateral: 0
 4-cobogo celular rolagem lateral: 0
 4-cobogo computador rolagem lateral: 0
+5-app celular rolagem lateral: 0
+5-app computador rolagem lateral: 0
+6-mare celular rolagem lateral: 0
+6-mare computador rolagem lateral: 0
