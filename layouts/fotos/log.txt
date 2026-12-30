@@ -1,0 +1,8 @@
+1-comanda celular rolagem lateral: 0
+1-comanda computador rolagem lateral: 0
+2-teia celular rolagem lateral: 0
+2-teia computador rolagem lateral: 0
+3-caderno celular rolagem lateral: 0
+3-caderno computador rolagem lateral: 0
+4-cobogo celular rolagem lateral: 0
+4-cobogo computador rolagem lateral: 0
