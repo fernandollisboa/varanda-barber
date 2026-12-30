@@ -127,8 +127,8 @@ Dado('que hoje está todo ocupado', ({ mundo }) => {
 Então('o dia que abre é {string}', ({ mundo }, d) => expect(mundo.p.locator('[data-dia][aria-pressed="true"]')).toHaveAccessibleName(new RegExp(d)));
 Dado('que o celular está sem internet', ({ mundo }) => { mundo.semRede = true; });
 Então('nenhum horário aparece', ({ mundo }) => expect(mundo.p.locator('[data-hora]')).toHaveCount(0));
-Quando('a internet volta e {word} tenta de novo', async ({ mundo }) => { mundo.semRede = false; await mundo.p.getByRole('button', { name: 'Tentar de novo' }).click(); });
-Quando('o horário de {int}h de hoje sai enquanto {word} escreve', ({ mundo }, h) => mundo.banco.pede(HOJE, hora(h), 'Fulano'));
+Quando('a internet volta e {word} tenta de novo', async ({ mundo }, _quem) => { mundo.semRede = false; await mundo.p.getByRole('button', { name: 'Tentar de novo' }).click(); });
+Quando('o horário de {int}h de hoje sai enquanto {word} escreve', ({ mundo }, h, _quem) => mundo.banco.pede(HOJE, hora(h), 'Fulano'));
 Quando('{word} confirma com nome e zap', async ({ mundo }, quem) => {
   await mundo.p.getByLabel('Seu nome').fill(quem);
   await mundo.p.getByLabel('Seu zap, com DDD').fill('79999991234');

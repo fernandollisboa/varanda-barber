@@ -24,7 +24,7 @@ header small { display: block; font-size: 15px; font-weight: 400; color: var(--m
 main, .tela { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .entra { animation: entra .28s cubic-bezier(.2, .8, .3, 1); }
 @keyframes entra { from { opacity: 0; transform: translateX(18px); } }
-h1 { margin: 20px 20px 16px; font-size: 40px; line-height: 1; letter-spacing: -.8px; color: #fff; }
+h1 { margin: 20px 20px 16px; font-size: min(40px, 10.2vw); line-height: 1; letter-spacing: -.8px; color: #fff; }
 
 /* a esteira de dias corre com o dedo */
 .dias { flex: none; display: flex; gap: 9px; overflow-x: auto; padding: 3px 20px 20px; scrollbar-width: none; }
@@ -37,7 +37,7 @@ h1 { margin: 20px 20px 16px; font-size: 40px; line-height: 1; letter-spacing: -.
 
 .painel { flex: 1; min-height: 0; overflow-y: auto; background: var(--papel); border-radius: 30px 30px 0 0; padding: 22px 20px 116px; }
 .painel p { margin: 0 0 12px; }
-h2 { margin: 0 0 11px; font-size: 18px; display: flex; justify-content: space-between; }
+h2 { margin: 0 0 11px; font-size: 18px; display: flex; align-items: baseline; justify-content: space-between; }
 h2 span { font-weight: 400; font-size: 16px; color: var(--apagado); }
 .horas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; margin-bottom: 24px; }
 .horas button { height: 54px; border-radius: 15px; background: #fff; box-shadow: inset 0 0 0 1.5px var(--linha); font-size: 19px; }
@@ -46,7 +46,7 @@ h2 span { font-weight: 400; font-size: 16px; color: var(--apagado); }
 .horas [aria-pressed="true"] { background: var(--laranja); box-shadow: none; color: var(--no-laranja); }
 .horas button:active:not(:disabled) { transform: scale(.94); }
 
-.principal { display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%; min-height: 60px; padding: 8px 20px; border-radius: 18px; background: var(--laranja); color: var(--no-laranja); font-size: 20px; }
+.principal { display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%; min-height: 60px; padding: 8px 16px; border-radius: 18px; background: var(--laranja); color: var(--no-laranja); font-size: min(20px, 5.2vw); }
 .principal:disabled { opacity: .6; }
 .principal:active:not(:disabled) { transform: scale(.98); }
 .claro { width: 100%; min-height: 54px; border-radius: 15px; box-shadow: inset 0 0 0 1.5px var(--linha); background: #fff; }
@@ -77,7 +77,7 @@ h2 span { font-weight: 400; font-size: 16px; color: var(--apagado); }
 @keyframes sobe { from { transform: translateY(60%); } }
 .fecha { display: block; width: 100%; height: 44px; }
 .fecha::before { content: ''; display: block; width: 46px; height: 5px; margin: auto; border-radius: 9px; background: #aebfb0; }
-.gaveta h2 { display: block; margin: 0 0 16px; font-size: 32px; line-height: 1.02; letter-spacing: -.6px; }
+.gaveta h2 { display: block; margin: 0 0 16px; font-size: min(32px, 7.8vw); line-height: 1.02; letter-spacing: -.6px; }
 .gaveta h2::first-letter { text-transform: uppercase; }
 .gaveta .erro { margin: 10px 0 0; }
 label { display: block; margin-bottom: 12px; font-size: 15px; color: var(--apagado); }
@@ -88,7 +88,7 @@ input { display: block; width: 100%; height: 56px; margin-top: 5px; padding: 0 1
 .pedido.ok { border-left-color: var(--mata); }
 .pedido.alvo { background: #fbf1cf; }
 .pedido button { flex: none; display: flex; align-items: center; gap: 7px; min-height: 50px; padding: 0 16px; border-radius: 15px; background: var(--laranja); color: var(--no-laranja); }
-.pedido .status { flex: none; display: flex; align-items: center; gap: 6px; font-weight: 700; color: var(--mata); }
+.pedido .status { flex: none; padding-right: 12px; display: flex; align-items: center; gap: 6px; font-weight: 700; color: var(--mata); }
 .tel { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; font-weight: 700; color: var(--mata); white-space: nowrap; }
 .vazio { color: var(--apagado); }
 .painel > input { margin: 0 0 12px; }
