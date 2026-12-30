@@ -128,7 +128,7 @@ Funcionalidade: Agendar corte na Varanda
     E Bruno confirma com nome e zap
     Então aparece "Sem conexão, tenta de novo"
     Quando Bruno confirma com nome e zap
-    Então Bruno vê "10:00"
+    Então aparece "Falta o Luique confirmar"
     E no banco, o horário de 10h de hoje é de Bruno
 
   Cenário: o pedido vai pro zap do Luique com o link pra aceitar

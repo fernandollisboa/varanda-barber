@@ -72,7 +72,8 @@
   const $modal = /** @type {HTMLElement} */ (document.getElementById('modal'));
   const $ = (/** @type {string} */ id) => /** @type {HTMLInputElement} */ (document.getElementById(id));
   let dia = '', hora = '', aviso = '', remarcando = false, tocouDia = false, semVer = false;
-  /** o que a gaveta aberta vai marcar: a tela atrás pode mudar, isto não */ let escolha = { dia: '', hora: '' };
+  /** o que a gaveta aberta vai marcar: a tela atrás pode mudar, isto não */ let escolha = { dia: '', hora: '', enviados: [''] };
+  let vez = 0; // só a última leitura do pedido desenha a tela
   /** @type {{ dia: string, hora: string, p: Pedido } | null} */ let meu = null;
   /** os pedidos de cada dia: sem a chave ainda tá lendo, null não deu pra ler @type {Record<string, Record<string, Pedido> | null>} */
   const agenda = {};
@@ -93,7 +94,10 @@
 
   async function cliente() {
     // sem internet não dá pra dizer que o pedido sumiu: fica o último que a tela sabia, ou o aviso de que não deu pra ver
-    try { meu = await meuPedido(); semVer = false; } catch { semVer = !meu; }
+    const minha = ++vez, li = await meuPedido().catch(() => undefined);
+    if (minha !== vez) return;
+    if (li !== undefined) meu = li;
+    semVer = li === undefined && !meu;
     if (!meu) remarcando = false;
     if (semVer || (meu && !remarcando)) return pinta(true);
     await abreAgenda();
@@ -177,7 +181,7 @@
   const fundo = (/** @type {boolean} */ parado) => { for (const e of [document.querySelector('header'), $app]) e?.toggleAttribute('inert', parado); };
   function abreGaveta() {
     const g = guarda();
-    escolha = { dia, hora };
+    escolha = { dia, hora, enviados: [] };
     $modal.innerHTML = `<form class="gaveta" role="dialog" aria-modal="true" aria-labelledby="titulo" novalidate><button type="button" class="fecha" id="fecha" aria-label="fechar"></button>
       <h2 id="titulo">${porExtenso(dia)} às ${hhDe(hora)}</h2>
       <label>Seu nome<input id="nome" maxlength="40" autocomplete="given-name" value="${esc(g.nome || '')}"></label>
@@ -199,12 +203,13 @@
     const g = guarda(); g.nome = nome; g.tel = tel; grava(g);
     // um toque só: enquanto grava, o botão não responde
     $('confirma').disabled = true; erro('');
-    await marca();
+    await marca(nome, tel);
   }
 
-  async function marca() {
-    const { dia: d, hora: h } = escolha, { nome, tel } = guarda();
+  async function marca(/** @type {string} */ nome, /** @type {string} */ tel) {
+    const { dia: d, hora: h, enviados } = escolha;
     if (passou(d, h)) return perdeu('Esse horário já passou, escolhe outro');
+    enviados.push(nome + tel);
     const r = await banco(`pedidos/${d}/${h}`, { method: 'PUT', body: JSON.stringify({ nome, tel, em: { '.sv': 'timestamp' } }) }).catch(() => null);
     const semRede = () => { $('confirma').disabled = false; erro('Sem conexão, tenta de novo'); };
     if (!r || (!r.ok && r.status !== 401)) return semRede();
@@ -213,7 +218,7 @@
       if (!agenda[d]) return semRede();
       // a resposta de antes pode ter se perdido com o pedido já gravado: se quem tá na hora sou eu, valeu
       const p = agenda[d]?.[h];
-      if (p?.tel !== tel || p?.nome !== nome) return perdeu('Esse horário acabou de sair, escolhe outro');
+      if (!p || !enviados.includes(p.nome + p.tel)) return perdeu('Esse horário acabou de sair, escolhe outro');
     }
     // o pedido novo fica guardado antes de tudo; o horário velho só sai depois
     const g = guarda(), velho = (g.meus || []).slice(-1)[0], ehNovo = (/** @type {any} */ v) => v.dia === d && v.hora === h;
@@ -221,11 +226,11 @@
     g.soltar = (g.soltar || []).filter((/** @type {any} */ v) => !ehNovo(v));
     if (remarcando && meu && velho && !ehNovo(velho)) g.soltar.push({ ...velho, em: velho.dia === meu.dia && velho.hora === meu.hora ? meu.p.em : 0 });
     grava(g);
-    await soltaVelhos();
-    meu = { dia: d, hora: h, p: { nome, tel, em: 0 } };
+    meu = { dia: d, hora: h, p: agenda[d]?.[h] || { nome, tel, em: 0, ...clean({ [h]: await r.json().catch(() => null) })[h] } };
     remarcando = false; hora = '';
     fechaGaveta(true);
     await cliente();
+    await soltaVelhos();
   }
 
   // remarcou e o horário velho não saiu do banco (caiu a internet): tenta de novo na próxima visita. o em, a hora

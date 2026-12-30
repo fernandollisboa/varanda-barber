@@ -103,6 +103,7 @@ Quando('{word} remarca pro horário de {int}h de hoje', async ({ mundo }, quem, 
   await expect(p.locator('#meu')).toContainText(`${h}:00`);
 });
 Então('na agenda do barbeiro {word} está só às {int}h', async ({ mundo }, quem, h) => {
+  await expect.poll(() => Object.values(mundo.banco.pedidos[HOJE]).filter(p => p.nome === quem).length).toBe(1); // o velho sai logo depois
   const p = await mundo.abre('barbeiro', '?admin');
   await expect(p.locator('.pedido', { hasText: quem })).toHaveCount(1);
   await expect(p.locator('.pedido', { hasText: quem })).toContainText(` ${h}:00 `);
