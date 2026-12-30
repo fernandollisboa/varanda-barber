@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c4a2d">
+<title>Varanda, layout app</title>
+<link rel="stylesheet" href="comum.css">
+<style>
+@font-face{font-family:Parque;src:url(fontes/NationalPark-Bold.woff2) format('woff2');font-weight:700;font-display:swap}
+@font-face{font-family:Parque;src:url(fontes/NationalPark-Regular.woff2) format('woff2');font-weight:400;font-display:swap}
+/* o verde floresta e a menta do site da Varanda, com um laranja só pra o que é teu */
+:root{--mata:#0c4a2d;--fundo:#062a19;--menta:#a7f3c8;--papel:#f4f7ee;--tinta:#0d2217;--apaga:#55695c;--linha:#cfdccf;--teu:#ff6a3d}
+html,body{height:100%}
+body{background:var(--mata);color:var(--tinta);font:400 17px/1.35 Parque,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+b,h1,h2,button,.n{font-weight:700}
+header{color:#fff;padding:max(16px,env(safe-area-inset-top)) 20px 0;display:flex;align-items:center;gap:11px}
+header .aranha{height:40px;color:var(--menta)}
+header b{font-size:19px;line-height:1.05}header small{display:block;font-weight:400;font-size:15px;color:var(--menta)}
+main{flex:1;min-height:0;display:flex;flex-direction:column}
+.tela{flex:1;min-height:0;display:flex;flex-direction:column;animation:entra .28s cubic-bezier(.2,.8,.3,1)}
+@keyframes entra{from{opacity:0;transform:translateX(18px)}}
+h1{color:#fff;font-size:40px;line-height:1;letter-spacing:-.8px;margin:20px 20px 16px}
+/* a esteira de dias corre com o dedo */
+.dias{display:flex;gap:9px;overflow-x:auto;scroll-snap-type:x proximity;padding:0 20px 20px;scrollbar-width:none}
+.dias button{flex:0 0 74px;height:92px;border-radius:20px;background:#14603b;color:#fff;scroll-snap-align:center;font-size:33px;line-height:1;display:grid;align-content:center;gap:5px}
+.dias small{font-size:14px;color:var(--menta)}
+.dias i{font:400 13px/1 Parque;color:#bfe4cd}
+.dias [aria-pressed=true]{background:var(--menta);color:var(--fundo)}.dias [aria-pressed=true] :is(small,i){color:var(--mata)}
+.painel{flex:1;min-height:0;overflow-y:auto;background:var(--papel);border-radius:30px 30px 0 0;padding:22px 20px 120px}
+h2{font-size:18px;margin:0 0 11px;display:flex;justify-content:space-between}h2 span{font-weight:400;color:var(--apaga);font-size:16px}
+.horas{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-bottom:24px}
+.horas button{height:54px;border-radius:15px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--linha);font-size:19px}
+.horas button:disabled{background:none;box-shadow:none;color:#a3b0a5;text-decoration:line-through;font-weight:400}
+.horas [aria-pressed=true]{background:var(--teu);box-shadow:none;color:#2a0d02}
+.horas button:active:not(:disabled){transform:scale(.94)}
+nav{display:grid;grid-template-columns:repeat(3,1fr);background:#fff;border-top:1px solid var(--linha);padding:7px 10px max(9px,env(safe-area-inset-bottom));z-index:4;position:relative}
+nav button{display:grid;justify-items:center;gap:2px;height:54px;align-content:center;font-size:14px;color:var(--apaga);border-radius:16px}
+nav svg{width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav [aria-current=page]{color:var(--mata)}nav [aria-current=page] svg{stroke-width:2.7}
+/* a barra que sobe com a hora escolhida e a gaveta de confirmar */
+.sobe{position:fixed;left:14px;right:14px;bottom:calc(84px + env(safe-area-inset-bottom));max-width:520px;margin:auto;z-index:3;background:var(--fundo);color:#fff;border-radius:22px;padding:10px 10px 10px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:21px;line-height:1.1;animation:sobe .32s cubic-bezier(.2,1.2,.4,1)}
+.sobe small{display:block;font-size:14px;font-weight:400;color:var(--menta)}
+.sobe button,.gaveta .vai{background:var(--teu);color:#2a0d02;border-radius:15px;height:54px;padding:0 24px;font-size:19px}
+@keyframes sobe{from{transform:translateY(130px)}}
+.veu{position:fixed;inset:0;z-index:9;background:#03170dcc;display:flex;align-items:end;justify-content:center;animation:clareia .2s}
+@keyframes clareia{from{opacity:0}}
+.gaveta{width:100%;max-width:520px;background:var(--papel);border-radius:30px 30px 0 0;padding:12px 20px max(24px,env(safe-area-inset-bottom));animation:sobe .3s cubic-bezier(.2,.9,.3,1)}
+.puxa{display:block;width:100%;height:22px;margin:0}.puxa:before{content:"";display:block;width:46px;height:5px;border-radius:9px;background:var(--linha);margin:auto}
+.gaveta h2{font-size:33px;line-height:1.02;letter-spacing:-.6px;margin:8px 0 16px;display:block}
+label{display:block;font-size:15px;color:var(--apaga);margin-bottom:12px}
+input{display:block;width:100%;height:56px;border:0;border-radius:15px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--linha);padding:0 16px;font-size:19px;color:var(--tinta);margin-top:5px;outline:0}
+input:focus{box-shadow:inset 0 0 0 2.5px var(--mata)}
+.gaveta .vai{width:100%;height:60px;font-size:20px}
+.erro{color:#b3261e;margin:9px 0 0;min-height:1.3em}
+/* o passe: o pedido vira um cartão que dá vontade de guardar */
+.passe{margin:22px 20px 0;background:var(--menta);color:var(--fundo);border-radius:28px;position:relative;overflow:hidden}
+.passe .cima{padding:22px 22px 18px;position:relative}
+.passe .n{font-size:88px;line-height:.9;letter-spacing:-4px;display:block;margin:4px 0 6px}
+.passe .aranha{position:absolute;right:-16px;top:-18px;height:200px;opacity:.13;transform:rotate(14deg)}
+.passe .baixo{border-top:3px dotted var(--mata);padding:15px 22px 17px;display:flex;justify-content:space-between;align-items:center;font-size:18px}
+.passe:before,.passe:after{content:"";position:absolute;bottom:42px;width:24px;height:24px;border-radius:50%;background:var(--mata);z-index:1}.passe:before{left:-12px}.passe:after{right:-12px}
+.bola{display:inline-block;width:12px;height:12px;border-radius:50%;background:#d9a514;margin-right:8px}.ok .bola{background:var(--mata)}
+.acoes{padding:14px 20px;display:grid;gap:6px}
+.acoes .zap{height:60px;border-radius:18px;background:var(--teu);color:#2a0d02;font-size:20px}
+.acoes .troca{height:46px;color:var(--menta);font-size:17px}
+/* o cartão fidelidade */
+.fid{margin:0 20px;background:var(--fundo);border-radius:28px;padding:18px 18px 20px;color:#fff}
+.fid svg{display:block;width:min(100%,320px);max-height:42vh;margin:0 auto}
+.fid p{margin:10px 0 0;font-size:21px;line-height:1.15}.fid p b{color:var(--menta)}
+.lista{margin:22px 20px 0;padding:0 0 20px;list-style:none;color:#fff;overflow:auto}.lista li{display:flex;justify-content:space-between;border-top:1px solid #ffffff2b;padding:12px 0}.lista span{color:var(--menta)}
+.casa{padding:0 20px;color:#fff;overflow:auto}.casa dl{margin:0}.casa dt{color:var(--menta);font-size:15px;margin-top:16px}.casa dd{margin:1px 0 0;font-size:23px;font-weight:700;line-height:1.15}.casa .falta{font-weight:400;font-size:17px;border:1.5px dashed #ffffff66;border-radius:14px;padding:11px 14px;margin-top:6px}
+@media(min-width:900px){body{display:grid;grid-template:auto 1fr/250px 1fr;grid-template-areas:"h m" "n m"}header{grid-area:h;padding:34px 26px 22px;background:var(--fundo)}header .aranha{height:54px}nav{grid-area:n;background:var(--fundo);border:0;grid-template-columns:1fr;align-content:start;gap:6px;padding:10px 16px}nav button{grid-template-columns:auto 1fr;justify-items:start;gap:14px;padding:0 16px;font-size:18px;align-items:center;color:#bfe4cd}nav [aria-current=page]{background:var(--mata);color:#fff}main{grid-area:m}h1{font-size:56px;margin:34px 40px 22px}.dias{padding:0 40px 26px}.dias button{flex-basis:104px;height:112px;font-size:42px}.painel{padding:30px 40px 120px}.horas{grid-template-columns:repeat(8,1fr)}.sobe{left:290px;right:40px;bottom:26px;max-width:460px}.veu{align-items:center}.gaveta{border-radius:30px;max-width:440px}.puxa{visibility:hidden}.passe,.acoes,.fid,.lista{margin-left:40px;max-width:480px;margin-right:0}.acoes{padding:14px 0}.casa{padding:0 40px}}
+</style>
+</head>
+<body>
+<header><span class="aranha" aria-hidden="true"></span><b>Varanda Barber<small>com o Luique</small></b></header>
+<main id="app"></main>
+<nav id="nav"></nav>
+<div id="gaveta"></div>
+<script src="comum.js"></script>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  let aba = 'marcar', d = V.dias[0], h = '', nome = '', tel = '', pedido = null, ok = false, aberta = false;
+  const IC = { marcar: '<path d="M8 3h8v7H8zM5 9v5h14V9M6 14h12v3H6zM12 17v3M8 21h8"/>', cartao: '<path d="M12 2v20M3.300 7l17.400 10M3.300 17l17.400-10M12 6c2 1 3.500 1.500 5.200 3-.4 2-.4 4 0 6-1.700 1.500-3.200 2-5.200 3-2-1-3.500-1.500-5.200-3 .4-2 .4-4 0-6C8.500 7.500 10 7 12 6z"/>', casa: '<path d="M3 11 12 4l9 7M5 10v10M19 10v10M5 20h14M9 20v-6h6v6"/>' };
+  const nav = () => ($('nav').innerHTML = [['marcar', pedido ? 'Meu horário' : 'Marcar'], ['cartao', 'Meu cartão'], ['casa', 'A casa']].map(([k, n]) => `<button data-aba="${k}"${k === aba ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>${n}</button>`).join(''));
+  const horas = (t, hs) => `<h2>${t}<span>${hs.filter(x => !V.cheio(d, x)).length || 'nenhum'} livre${hs.filter(x => !V.cheio(d, x)).length === 1 ? '' : 's'}</span></h2><div class="horas">${hs.map(x => `<button data-h="${x}" aria-pressed="${x === h}"${V.cheio(d, x) ? ' disabled' : ''}>${V.hh(x)}</button>`).join('')}</div>`;
+  const teia = n => { const p = (i, r) => { const a = (i / 10) * 2 * Math.PI - Math.PI / 2; return [150 + r * Math.cos(a), 150 + r * Math.sin(a)]; }; let s = ''; for (let i = 0; i < 10; i++) { const [x, y] = p(i, 134); s += `<line x1="150" y1="150" x2="${x}" y2="${y}" stroke="#2f7a52" stroke-width="2"/>`; } for (let i = 0; i < 10; i++) for (const r of [38, 70, 102, 130]) { const [a, b] = p(i, r), [c, e] = p(i + 1, r), [m, q] = p(i + .5, r * .84); s += `<path d="M${a} ${b}Q${m} ${q} ${c} ${e}" fill="none" stroke="${i < n ? '#a7f3c8' : '#2f7a52'}" stroke-width="${i < n ? 4.500 : 1.500}" stroke-linecap="round"/>`; } const [gx, gy] = p(9.5, 100); return `<svg viewBox="0 0 300 300" role="img" aria-label="${n} de 10 cortes">${s}<circle cx="${gx}" cy="${gy}" r="25" fill="#ff6a3d"/><text x="${gx}" y="${gy + 5}" text-anchor="middle" font-family="Parque" font-weight="700" font-size="15" fill="#2a0d02">grátis</text></svg>`; };
+  const pinta = nova => {
+    const n = V.FEITOS + (ok ? 1 : 0), quando = pedido && `${V.chama(pedido.d)}${pedido.d.hoje || pedido.d.amanha ? `, ${pedido.d.sem} ${pedido.d.num}` : ''}`;
+    const rola = document.querySelector('.painel')?.scrollTop, lado = document.querySelector('.dias')?.scrollLeft;
+    $('app').innerHTML = `<div class="tela"${nova ? '' : ' style="animation:none"'}>${aba === 'cartao' ? `<h1>Meu cartão</h1><div class="fid">${teia(n)}<p><b>Faltam ${10 - n} cortes</b> pra fechar a teia. O décimo é por conta da casa.</p></div><ul class="lista"><li>Corte com o Luique<span>5 dez</span></li><li>Corte com o Luique<span>14 nov</span></li></ul>`
+      : aba === 'casa' ? '<div class="casa"><h1 style="margin-inline:0">A casa</h1><dl><dt>Aberta</dt><dd>Segunda a sábado, das 9h às 19h</dd><dt>Na cadeira</dt><dd>Luique</dd><dt>Onde fica</dt><dd class="falta">falta o endereço, pra abrir no mapa</dd><dt>Quanto é</dt><dd class="falta">faltam os serviços e os preços</dd><dt>Fotos</dt><dd class="falta">faltam as fotos do Luique</dd></dl></div>'
+      : pedido ? `<h1>${ok ? 'Tá marcado' : 'Quase lá'}</h1><div class="passe ${ok ? 'ok' : ''}"><div class="cima"><span class="aranha" aria-hidden="true"></span>${quando}<span class="n">${V.hh(pedido.h)}</span>${V.esc(nome.trim())}, corte com o Luique</div><div class="baixo"><b><span class="bola"></span>${ok ? 'O Luique confirmou' : 'Falta o Luique confirmar'}</b></div></div><div class="acoes">${ok ? '' : '<button class="zap" id="zap">Avisar o Luique no zap</button>'}<button class="troca" id="troca">Trocar o horário</button></div>`
+      : `<h1>Que dia é bom?</h1><div class="dias">${V.dias.map(x => `<button data-d="${x.i}" aria-pressed="${x === d}"><small>${x.hoje ? 'hoje' : x.sem}</small>${x.dia}<i>${V.livres(x).length} livres</i></button>`).join('')}</div><div class="painel">${horas('Manhã', V.MANHA)}${horas('Tarde', V.TARDE)}</div>${h ? `<div class="sobe"${nova === 'h' ? '' : ' style="animation:none"'}><b>${V.hh(h)}<small>${V.chama(d)}, com o Luique</small></b><button id="abre">Marcar</button></div>` : ''}`}</div>`;
+    if (!nova || nova === 'h') { const p = document.querySelector('.painel'), l = document.querySelector('.dias'); if (p) p.scrollTop = rola || 0; if (l) l.scrollLeft = lado || 0; }
+    nav();
+    $('gaveta').innerHTML = aberta ? `<div class="veu" id="veu"><div class="gaveta" role="dialog" aria-modal="true" aria-labelledby="tg"><button class="puxa" id="fecha" aria-label="fechar"></button><h2 id="tg">${V.chama(d)[0].toUpperCase() + V.chama(d).slice(1)} às ${V.hh(h)}</h2><label>Teu nome<input id="nome" maxlength="40" autocomplete="given-name" value="${V.esc(nome)}"></label><label>Teu zap, com DDD<input id="tel" type="tel" inputmode="numeric" maxlength="16" autocomplete="tel-national" value="${V.esc(tel)}"></label><button class="vai" id="vai">Confirmar</button><p class="erro" id="erro" role="alert"></p></div></div>` : '';
+  };
+  document.body.addEventListener('input', e => { if (e.target.id === 'nome') nome = e.target.value; if (e.target.id === 'tel') tel = e.target.value; });
+  document.body.addEventListener('click', e => {
+    if (e.target.id === 'veu') { aberta = false; return pinta(); }
+    const b = e.target.closest('button'); if (!b) return; let nova = '';
+    if (b.dataset.aba) { nova = b.dataset.aba !== aba && 'aba'; aba = b.dataset.aba; }
+    else if (b.dataset.d) { d = V.dias[b.dataset.d]; h = ''; }
+    else if (b.dataset.h) { nova = h ? '' : 'h'; h = b.dataset.h; }
+    else if (b.id === 'abre') aberta = true;
+    else if (b.id === 'fecha') aberta = false;
+    else if (b.id === 'vai') { const f = !nome.trim() ? 'Falta o nome' : !V.zapOk(tel) ? 'Falta o zap com DDD' : ''; if (f) return ($('erro').textContent = f); pedido = { d, h }; aberta = false; nova = 'aba'; }
+    else if (b.id === 'zap') ok = true;
+    else if (b.id === 'troca') { pedido = null; ok = false; h = ''; nova = 'aba'; }
+    pinta(nova); if (b.id === 'abre') $('nome').focus();
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && aberta) { aberta = false; pinta(); } });
+  pinta('aba');
+}
+</script>
+</body>
+</html>

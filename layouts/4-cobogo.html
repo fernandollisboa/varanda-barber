@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="comum.css">
 <style>
 @font-face{font-family:Saira;src:url(../fonts/SairaExtraCondensed.woff2) format('woff2');font-weight:900;font-display:swap}
-@font-face{font-family:Letreiro;src:url(fontes/EricaOne-Regular.ttf) format('truetype');font-display:swap}
+@font-face{font-family:Letreiro;src:url(fontes/EricaOne-Regular.woff2) format('woff2');font-display:swap}
 :root{--cal:#f7efdc;--verde:#3f7a4a;--fundo:#24502f;--ceu:#f3b32b;--barro:#c9552f;--sombra:#b8a988}
 body{min-height:100vh;background:var(--cal);color:var(--fundo);font:22px/1.15 Letreiro,'Arial Black',sans-serif;display:flex;flex-direction:column}
 main{flex:1;width:100%;max-width:470px;margin:auto;padding:16px 16px 22px;display:grid;gap:14px;align-content:start}
@@ -78,7 +78,7 @@ input::placeholder{color:#7d8a6c}
     const d = V.dias[i], n = V.FEITOS + (ok ? 1 : 0);
     $('dia').innerHTML = `<div class="tabuleta"><button id="menos" aria-label="dia anterior"${i ? '' : ' disabled'}>‹</button><div>${V.chama(d)}<small>${d.hoje || d.amanha ? `${d.sem} ${d.num}, ` : ''}${V.livres(d).length} livres</small></div><button id="mais" aria-label="próximo dia"${i < 5 ? '' : ' disabled'}>›</button></div>`;
     $('dia').hidden = feito;
-    $('parede').innerHTML = feito ? `<div class="pronto">${COBOGO}<span>${V.chama(d)}</span><b>${V.hh(h)}</b><span>${ok ? 'confirmado' : 'falta o Luique<br>confirmar'}</span></div>`
+    $('parede').innerHTML = feito ? `<div class="pronto">${COBOGO}<span>${V.chama(d)}</span><b>${V.hh(h)}</b><span>${ok ? 'fechou!' : 'falta o<br>Luique'}</span></div>`
       : `<div class="parede">${V.HORAS.map(x => { const c = V.cheio(d, x); return `<button data-h="${x}" aria-pressed="${x === h}"${c ? ' disabled' : ''}>${c ? TAPADO : COBOGO}<b>${V.hh(x)}</b></button>`; }).join('')}</div>`;
     $('ficha').innerHTML = feito ? `${ok ? '' : '<button class="vai" id="zap">avisa ele no zap</button>'}<button class="troca" id="troca">trocar o horário</button>`
       : h ? `<p>${V.chama(d)}, ${V.hh(h)}</p><label class="so-leitor" for="nome">nome</label><input id="nome" maxlength="40" placeholder="teu nome" autocomplete="given-name" value="${V.esc(nome)}"><label class="so-leitor" for="tel">zap com DDD</label><input id="tel" type="tel" inputmode="numeric" maxlength="16" placeholder="teu zap com DDD" autocomplete="tel-national" value="${V.esc(tel)}"><button class="vai" id="vai">é esse!</button><p class="erro" id="erro" role="alert"></p>`
