@@ -156,6 +156,7 @@ Quando('o celular fica aberto até as {int}h', async ({ mundo }, h) => {
   await mundo.p.context().clock.setSystemTime(Date.parse(`${HOJE}T${h}:00:00-03:00`));
 });
 Quando('{word} volta pro app', ({ mundo }, _quem) => mundo.p.evaluate(() => void document.dispatchEvent(new Event('visibilitychange'))));
+Quando('o Luique confirma o pedido das {int}h de hoje', ({ mundo }, h) => { mundo.banco.pedidos[HOJE][hora(h)].ok = true; });
 Quando('{word} toca no horário de {int}h', ({ mundo }, _quem, h) => mundo.p.getByRole('button', { name: `${h}:00`, exact: true }).click());
 Quando('{word} remarca pro horário de 11h em duas abas', async ({ mundo }, quem) => {
   const a = await mundo.abre(quem), b = await a.context().newPage();

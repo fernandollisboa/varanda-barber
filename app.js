@@ -122,12 +122,22 @@
 
   /** o app ficou aberto e a pessoa voltou: as horas andaram e alguém pode ter marcado */
   async function volteiPraTela() {
-    if (!$modal.hidden || (meu && !remarcando)) return;
+    if (!$modal.hidden) return;
     if (semVer) return cliente();
+    if (meu && !remarcando) return confereMeu();
     const dias = proximosDias(true);
     if (!dias.includes(dia)) return abreAgenda();
     await Promise.all(dias.map(leDia));
     confere();
+  }
+  /** voltou com o pedido na tela: o barbeiro pode ter confirmado. só redesenha se mudou, e sem internet fica como estava */
+  async function confereMeu() {
+    const minha = vez, li = await meuPedido().catch(() => undefined);
+    if (minha !== vez || li === undefined || remarcando || !$modal.hidden) return;
+    if (!li) return cliente(); // o pedido saiu ou a hora passou
+    const mudou = JSON.stringify(li) !== JSON.stringify(meu);
+    meu = li;
+    if (mudou) pinta();
   }
   /** chegou leitura nova: a hora escolhida só cai se saiu, e nunca com a gaveta aberta */
   const confere = () => {

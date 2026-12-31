@@ -145,6 +145,12 @@ Funcionalidade: Agendar corte na Varanda
     Quando o barbeiro aceita o pedido de Ana pelo link dele
     Então Ana vê "Confirmado"
 
+  Cenário: quem volta pro app vê que o barbeiro confirmou
+    Quando Ana marca o horário de 10h de hoje
+    E o Luique confirma o pedido das 10h de hoje
+    E Ana volta pro app
+    Então aparece "Confirmado"
+
   Esquema do Cenário: em tela baixa, os botões do pedido continuam ao alcance
     Dado que a tela tem <largura> por <altura>
     E que Ana pediu o horário de 10h de hoje
