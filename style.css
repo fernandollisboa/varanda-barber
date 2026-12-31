@@ -84,7 +84,10 @@ h2 span { font-weight: 400; font-size: 16px; color: var(--apagado); }
 .quando { display: block; margin: 10px 0 14px; font-size: 88px; line-height: .9; letter-spacing: -1px; }
 .passe .status { position: relative; margin: 0; padding: 15px 22px 17px; border-top: 3px dotted #1c463780; font-size: 18px; }
 .passe .status::before { content: ''; display: inline-block; width: 12px; height: 12px; margin-right: 9px; border-radius: 50%; background: var(--espera); }
-.passe .status.ok::before { background: var(--mata); }
+/* confirmado acende a faixa inteira: é a notícia que a pessoa veio ver */
+.passe .status.ok { display: flex; align-items: center; gap: 9px; padding: 14px 22px 15px; border-top-color: #0a161059; background: #7df0ab; color: #06170e; font-size: 30px; font-weight: 700; line-height: 1; }
+.passe .status.ok::before { display: none; }
+.passe .status.ok .ic { stroke-width: 3.4; }
 .acoes { display: grid; gap: 4px; padding: 16px 20px; }
 #zap { font-size: min(18px, 4.6vw); } /* cabe numa linha no celular pequeno */
 

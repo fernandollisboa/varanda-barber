@@ -143,7 +143,7 @@ Funcionalidade: Agendar corte na Varanda
   Cenário: o barbeiro aceita e o cliente vê confirmado
     Dado que Ana pediu o horário de 10h de hoje
     Quando o barbeiro aceita o pedido de Ana pelo link dele
-    Então Ana vê "O Luique confirmou"
+    Então Ana vê "Confirmado"
 
   Cenário: depois do último horário, o primeiro dia já é amanhã
     Dado que hoje é terça, 10/3, às 19h

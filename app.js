@@ -162,7 +162,7 @@
   // o pedido em aberto, como um passe
   const telaPedido = (/** @type {{ dia: string, hora: string, p: Pedido }} */ m) => `<h1>${m.p.ok ? 'Tá marcado' : 'Quase lá'}</h1>
       <div id="meu"><section class="passe"><div class="cima"><span class="marca" aria-hidden="true"></span>${porExtenso(m.dia)}<b class="quando">${hhDe(m.hora)}</b>${esc(m.p.nome)}, corte com o ${BARBEIRO}</div>
-        <p class="status ${m.p.ok ? 'ok' : 'espera'}">${m.p.ok ? `O ${BARBEIRO} confirmou` : `Falta o ${BARBEIRO} confirmar`}</p></section>
+        <p class="status ${m.p.ok ? 'ok' : 'espera'}">${m.p.ok ? `${ic('ok')} Confirmado` : `Falta o ${BARBEIRO} confirmar`}</p></section>
       <div class="acoes"><a class="botao principal" id="zap" target="_blank" rel="noopener" href="https://wa.me/${ZAP}?text=${encodeURIComponent(
         `Oi! Pedi corte na Varanda Barber ${rotulo(m.dia)} às ${hhDe(m.hora)} (${m.p.nome}). Aceita aqui: ${location.origin}${location.pathname}?admin&pedido=${m.dia}/${m.hora}`,
       )}">${ic('zap')} ${m.p.ok ? 'Falar com' : 'Avisar'} o ${BARBEIRO} no WhatsApp</a>
