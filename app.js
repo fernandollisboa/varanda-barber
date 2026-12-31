@@ -9,7 +9,6 @@
   const HORAS = Array.from({ length: 20 }, (_, i) => 'h' + String(9 + Math.floor(i / 2)).padStart(2, '0') + (i % 2 ? '30' : '00'));
   const MANHA = HORAS.filter(h => h < 'h1300'), TARDE = HORAS.filter(h => h >= 'h1300');
   const DIAS = 6; // quantos dias de trabalho aparecem pro cliente (domingo fecha)
-  const FECHADO = ['2027-01-01']; // feriado ou folga: o dia não aparece pro cliente. dia que já passou pode sair daqui, com os cenários dele
 
   const $app = /** @type {HTMLElement} */ (document.getElementById('app'));
   // os dois ícones que ajudam: o do zap e o de ok
@@ -43,13 +42,13 @@
   const hhDe = (/** @type {string} */ h) => +h.slice(1, 3) + ':' + h.slice(3);
   const minutos = (/** @type {string} */ h) => +h.slice(1, 3) * 60 + +h.slice(3);
   const agoraMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
-  // o cliente não vê hoje depois do último horário nem dia fechado. o barbeiro vê todos, até o último que o cliente alcança
+  // o cliente não vê hoje depois do último horário. o barbeiro vê, e mais um dia, pra alcançar o último do cliente
   const proximosDias = (/** @type {boolean} */ cliente = false) => {
-    const quantos = cliente ? DIAS : DIAS + 1 + FECHADO.length;
+    const quantos = cliente ? DIAS : DIAS + 1;
     const r = [], d = new Date();
     if (cliente && agoraMin() >= minutos(HORAS[HORAS.length - 1])) d.setDate(d.getDate() + 1);
     d.setHours(12);
-    while (r.length < quantos) { if (d.getDay() !== 0 && !(cliente && FECHADO.includes(iso(d)))) r.push(iso(d)); d.setDate(d.getDate() + 1); }
+    while (r.length < quantos) { if (d.getDay() !== 0) r.push(iso(d)); d.setDate(d.getDate() + 1); }
     return r;
   };
 

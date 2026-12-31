@@ -48,10 +48,7 @@ const escolhe = async (p, h, { nome = '', tel = '79999991234' } = {}) => {
 };
 Dado('que {word} já marcou antes neste celular', ({ mundo }, quem) => { mundo.quemJa = quem; });
 
-Dado('que hoje é quinta, 31\\/12, véspera do dia fechado, às {int}h', ({ mundo }, h) => { mundo.agora = Date.parse(`2026-12-31T${String(h).padStart(2, '0')}:00:00-03:00`); });
-Dado('que {word} pediu 10h do último dia que aparece', ({ mundo }, quem) => mundo.banco.pede('2027-01-08', hora(10), quem));
-Dado('que {word} já tinha pedido 10h do dia fechado', ({ mundo }, quem) => mundo.banco.pede('2027-01-01', hora(10), quem));
-Então('os dias são {string}', ({ mundo }, ds) => expect.poll(() => mundo.p.locator('[data-dia]').evaluateAll(bs => bs.map(b => b.getAttribute('data-dia')?.slice(8)).join(' '))).toBe(ds));
+Dado('que {word} pediu 10h do último dia que aparece', ({ mundo }, quem) => mundo.banco.pede('2026-03-17', hora(10), quem));
 Quando('{word} marca o horário de {int}h de hoje', async ({ mundo }, quem, h) => {
   const p = await mundo.abre(quem);
   await escolhe(p, h, { nome: quem, tel: '(79) 99999-1234' });
