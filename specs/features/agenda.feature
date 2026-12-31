@@ -169,6 +169,18 @@ Funcionalidade: Agendar corte na Varanda
     E Bruno rola até o fim
     Então o topo saiu da tela e a barra continua
     E dá pra tocar no último horário
+    Quando Bruno toca no último horário
+    E Bruno rola até o fim
+    Então dá pra tocar no último horário
+
+  Cenário: com internet lenta, quem já tem pedido não vê horário pra marcar de novo
+    Dado que Ana pediu o horário de 10h de hoje
+    E que a leitura do pedido demora
+    Quando Ana abre o link
+    E Ana abre a parte "Horários"
+    Então aparece "Vendo seu horário"
+    Quando a leitura do pedido chega
+    Então aparece "Falta o Luique confirmar"
 
   Cenário: o corte confirmado entra na fidelidade depois do horário
     Quando Ana marca o horário de 10h de hoje
@@ -190,7 +202,7 @@ Funcionalidade: Agendar corte na Varanda
     Quando Ana marca o horário de 10h de hoje
     E o Luique confirma o pedido das 10h de hoje
     E são 15h
-    E Ana volta pro app
+    E Ana toca em remarcar
     E Ana escolhe 17h e confirma
     E Ana abre a parte "Fidelidade"
     Então a fidelidade de Ana tem 1 corte

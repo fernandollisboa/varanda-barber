@@ -76,6 +76,7 @@
   let dia = '', hora = '', aviso = '', remarcando = false, tocouDia = false, semVer = false;
   /** o que a gaveta aberta vai marcar: a tela atrás pode mudar, isto não */ let escolha = { dia: '', hora: '', enviados: [''] };
   let aba = 'marcar'; // a parte do app na tela: marcar, fidelidade ou barbearia
+  let leuMeu = false; // antes da primeira resposta não dá pra saber se já tem pedido, então não se oferece horário
   let vez = 0; // só a última leitura do pedido desenha a tela
   let volta = 0, pintouEm = ''; // a última volta pro app, e o dia em que a tela foi desenhada (hoje e amanhã mudam)
   /** @type {{ dia: string, hora: string, p: Pedido } | null} */ let meu = null;
@@ -129,6 +130,7 @@
     // sem internet não dá pra dizer que o pedido sumiu: fica o último que a tela sabia, ou o aviso de que não deu pra ver
     const minha = ++vez, li = await meuPedido().catch(() => undefined);
     if (minha !== vez) return;
+    leuMeu = true;
     if (li !== undefined) meu = li;
     semVer = li === undefined && !meu;
     if (!meu) remarcando = false;
@@ -142,14 +144,14 @@
     if (!dias.includes(dia)) dia = dias[0];
     hora = ''; tocouDia = false;
     for (const d of dias) delete agenda[d];
-    pinta(aba === 'marcar');
+    pintaHoras(true);
     const lendo = dias.map(leDia);
     await lendo[dias.indexOf(dia)];
-    pinta();
+    pintaHoras();
     await Promise.all(lendo);
     const pula = !tocouDia && !hora && !vagas(dia);
     if (pula) dia = dias.find(d => vagas(d)) || dia;
-    pinta();
+    pintaHoras();
     if (pula) $app.querySelector('[data-dia][aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   }
 
@@ -178,7 +180,7 @@
   const confere = () => {
     if (!$modal.hidden) return;
     if (hora && !livre(dia, hora)) hora = '';
-    if (!meu || remarcando) pinta();
+    if (!meu || remarcando) pintaHoras();
   };
   /** a hora que a pessoa queria não dá mais: diz por quê, à vista e em voz alta */
   const perdeu = (/** @type {string} */ porque) => {
@@ -200,6 +202,8 @@
         ${remarcando ? '<button class="claro" id="volta">Deixar como está</button>' : ''}</div>
       ${hora ? `<div class="escolhida"><b>${hhDe(hora)}<small>${porExtenso(dia)}</small></b><button class="principal" id="marcar">Marcar</button></div>` : ''}`;
   };
+
+  const telaLendo = () => '<h1>Um instante</h1><div class="painel"><p>Vendo seu horário.</p></div>';
 
   const telaSemVer = () => `<h1>Seu pedido</h1>
       <div class="painel"><p>Não deu pra ver seu pedido. Confere a internet.</p><button class="claro" id="denovo">Tentar de novo</button></div>`;
@@ -228,8 +232,14 @@
       <a class="botao claro" target="_blank" rel="noopener" href="${INSTA}">Ver mais no Instagram</a></div>`;
 
   /** @type {Record<string, () => string>} */
-  const TELAS = { fidelidade: telaFidelidade, barbearia: telaBarbearia, marcar: () => (semVer ? telaSemVer() : meu && !remarcando ? telaPedido(meu) : telaMarcar()) };
-  const $barra = /** @type {HTMLElement} */ (document.getElementById('barra'));
+  const TELAS = { fidelidade: telaFidelidade, barbearia: telaBarbearia, marcar: () => (!leuMeu ? telaLendo() : semVer ? telaSemVer() : meu && !remarcando ? telaPedido(meu) : telaMarcar()) };
+  const $barra = document.getElementById('barra'); // falta se o celular guardou o index.html de antes da barra
+  const pintaBarra = () => {
+    for (const b of $barra?.querySelectorAll('button') || []) { const nesta = b.dataset.aba === aba; if (nesta) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }
+    const nome = $barra?.querySelector('[data-aba=marcar] span'); if (nome) nome.textContent = meu && !remarcando ? 'Meu horário' : 'Horários';
+  };
+  /** leitura dos horários só mexe na tela dos horários: quem tá na fidelidade ou na barbearia não perde o toque */
+  const pintaHoras = (entra = false) => { if (aba === 'marcar') pinta(entra); else pintaBarra(); };
 
   /** desenha a tela; entra = tela nova (anima e começa do topo), senão guarda a rolagem e o foco */
   function pinta(entra = false) {
@@ -238,15 +248,14 @@
     const rola = scrollY, lado = $app.querySelector('.dias')?.scrollLeft || 0;
     const f = /** @type {HTMLElement} */ (document.activeElement), chave = f?.id ? '#' + f.id : ['dia', 'hora'].filter(k => f?.dataset?.[k]).map(k => `[data-${k}="${f.dataset[k]}"]`)[0];
     $app.innerHTML = `<div class="tela${entra ? ' entra' : ''}">${TELAS[aba]()}</div>`;
-    for (const b of $barra.querySelectorAll('button')) { const nesta = b.dataset.aba === aba; if (nesta) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }
-    /** @type {HTMLElement} */ ($barra.querySelector('[data-aba=marcar] span')).textContent = meu && !remarcando ? 'Meu horário' : 'Horários';
+    pintaBarra();
     if (!entra) { const l = $app.querySelector('.dias'); if (l) l.scrollLeft = lado; }
     if (scrollY !== (entra ? 0 : rola)) scrollTo(0, entra ? 0 : rola);
     if (chave) /** @type {HTMLElement | null} */ (document.querySelector(chave))?.focus({ preventScroll: true });
   }
 
   // a gaveta de confirmar: nome e zap, que o aparelho lembra. aberta, o resto da página fica fora do alcance
-  const fundo = (/** @type {boolean} */ parado) => { for (const e of [document.querySelector('header'), $app, $barra]) e?.toggleAttribute('inert', parado); };
+  const fundo = (/** @type {boolean} */ parado) => { for (const e of [document.querySelector('header'), $app, $barra]) e?.toggleAttribute('inert', parado); document.body.classList.toggle('parado', parado); };
   function abreGaveta() {
     const g = guarda();
     escolha = { dia, hora, enviados: [] };
@@ -389,7 +398,7 @@
     if (b.id === 'entra') return entra();
     if (b.id === 'criaSenha') return criaSenha();
     if (b.id === 'denovo') return ehBarbeiro ? barbeiro() : cliente();
-    if (b.dataset.aba) { const nova = b.dataset.aba !== aba; aba = b.dataset.aba; pinta(nova); if (!nova) scrollTo({ top: 0, behavior: 'smooth' }); }
+    if (b.dataset.aba) { const nova = b.dataset.aba !== aba; aba = b.dataset.aba; pinta(nova); if (aba === 'fidelidade') contaCortes(); if (!nova) scrollTo({ top: 0, behavior: 'smooth' }); }
     else if (b.dataset.dia) { dia = b.dataset.dia; hora = ''; aviso = ''; tocouDia = true; pinta(); leDia(dia).then(confere); }
     else if (b.dataset.hora) { if (passou(dia, b.dataset.hora)) return perdeu('Esse horário já passou, escolhe outro'); hora = b.dataset.hora; aviso = ''; pinta(); }
     else if (b.id === 'marcar') abreGaveta();
@@ -405,7 +414,7 @@
   document.addEventListener('keydown', e => { if (e.key === 'Escape') fechaGaveta(); });
 
   if (!ehBarbeiro) {
-    $barra.hidden = false;
+    if ($barra) $barra.hidden = false;
     contaCortes();
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') volteiPraTela(); });
     soltaVelhos();

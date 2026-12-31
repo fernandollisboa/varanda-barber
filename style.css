@@ -18,7 +18,8 @@
 html { -webkit-text-size-adjust: 100%; scroll-padding: 12px 0 calc(var(--barra) + 96px); }
 /* a página rola inteira: o topo sobe junto, só a barra de baixo fica */
 body { margin: 0; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: radial-gradient(130% 58% at 12% 40%, #2f6f4b 0, #17382a 46%, var(--fundo) 100%) 0 0 / 100% 100vh no-repeat var(--fundo); color: var(--tinta); font: 17px/1.35 'Barlow Condensed', system-ui, sans-serif; }
-body:has(#modal:not([hidden])) { overflow: hidden; }
+body.parado { overflow: hidden; } /* com a gaveta aberta, o fundo não rola */
+main { overflow-x: clip; } /* a tela que entra de lado não alarga a página */
 [hidden] { display: none !important; }
 button, .botao, input { font: inherit; color: inherit; }
 button, .botao { font-weight: 700; border: 0; padding: 0; background: none; cursor: pointer; text-decoration: none; -webkit-tap-highlight-color: transparent; }
@@ -36,6 +37,7 @@ header small { display: block; margin-top: 9px; font: 400 16px/1.1 'Barlow Conde
 /* o logo da Varanda (logo.png, a aranha-tesoura), pintado como metal verde */
 .marca { flex: none; height: 96px; aspect-ratio: 309 / 400; background: linear-gradient(112deg, #7fb49a 0, #e6fbef 34%, #8fc3aa 52%, #d3f3e1 74%, #6fa38a 100%); -webkit-mask: url(logo.png) center / contain no-repeat; mask: url(logo.png) center / contain no-repeat; }
 /* a agenda do Luique é ferramenta, e fidelidade e barbearia já têm o que mostrar: sem foto, o topo fica baixo */
+.agenda { --barra: 0px; }
 :is(.agenda, .dentro) header { min-height: 0; align-items: center; padding-bottom: 0; }
 :is(.agenda, .dentro) header img, :is(.agenda, .dentro) header::after { display: none; }
 :is(.agenda, .dentro) header b { font-size: 28px; line-height: 1; }
