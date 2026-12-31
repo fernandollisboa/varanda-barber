@@ -5,6 +5,7 @@
 @font-face { font-family: 'Barlow Condensed'; src: url(fonts/BarlowCondensed-Bold.woff2) format('woff2'); font-weight: 700; size-adjust: 117%; font-display: swap; }
 /* a letra do nome no topo, e só dele: alta e fina (fonts/, OFL, recortada nas letras de Varanda Barber) */
 @font-face { font-family: 'Nome Varanda'; src: url(fonts/NomeVaranda.woff2) format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Nome Reserva'; src: url(fonts/BarlowCondensed-Medium.woff2) format('woff2'); font-weight: 400; size-adjust: 88%; }
 :root {
   --mata: #1c4637; --fundo: #0a1610; --folha: #1a3427; --menta: #bdf0d0; --tinta: #eef5f0; --apagado: #9db5a7;
   --painel: #12241b; --botao: #1d392b; --linha: #315443; --morto: #668072;
@@ -27,7 +28,7 @@ header { position: relative; flex: none; display: flex; align-items: flex-end; g
 header img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 45%; -webkit-mask: linear-gradient(#000 52%, #0000 100%); mask: linear-gradient(#000 52%, #0000 100%); }
 header::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#0a16104d 0, #0a161033 26%, #0a1610b8 66%, #0a161000 100%); }
 header > :not(img) { position: relative; z-index: 1; }
-header b { font: 400 min(70px, 18vw)/.745 'Nome Varanda', 'Barlow Condensed', system-ui, sans-serif; letter-spacing: .04em; text-transform: uppercase; }
+header b { font: 400 min(70px, 18vw)/.745 'Nome Varanda', 'Nome Reserva', system-ui, sans-serif; letter-spacing: .04em; text-transform: uppercase; }
 header b span { display: block; }
 header small { display: block; margin-top: 9px; font: 400 16px/1.1 'Barlow Condensed', system-ui, sans-serif; letter-spacing: 0; text-transform: none; color: var(--menta); }
 /* o logo da Varanda (logo.png, a aranha-tesoura), pintado como metal verde */

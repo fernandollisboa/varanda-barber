@@ -151,6 +151,19 @@ Funcionalidade: Agendar corte na Varanda
     E Ana volta pro app
     Então aparece "Confirmado"
 
+  Cenário: se o horário passou pra outra pessoa, o celular não mostra o pedido dela
+    Quando Ana marca o horário de 10h de hoje
+    E o pedido das 10h de hoje sai e Bruno pega a hora
+    E Ana volta pro app
+    Então já dá pra escolher o dia
+    E o horário de 10h está ocupado
+
+  Cenário: quem deixou o app aberto de um dia pro outro vê que o corte é hoje
+    Quando Ana marca o horário de 10h de amanhã
+    E o celular fica aberto até a manhã seguinte
+    E Ana volta pro app
+    Então aparece "hoje, qua 11/3"
+
   Esquema do Cenário: em tela baixa, os botões do pedido continuam ao alcance
     Dado que a tela tem <largura> por <altura>
     E que Ana pediu o horário de 10h de hoje
