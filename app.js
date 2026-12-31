@@ -9,7 +9,7 @@
   const HORAS = Array.from({ length: 20 }, (_, i) => 'h' + String(9 + Math.floor(i / 2)).padStart(2, '0') + (i % 2 ? '30' : '00'));
   const MANHA = HORAS.filter(h => h < 'h1300'), TARDE = HORAS.filter(h => h >= 'h1300');
   const DIAS = 6; // quantos dias de trabalho aparecem pro cliente (domingo fecha)
-  const FECHADO = ['2027-01-01']; // feriado ou folga: o dia não aparece pro cliente. dia que já passou pode sair daqui
+  const FECHADO = ['2027-01-01']; // feriado ou folga: o dia não aparece pro cliente. dia que já passou pode sair daqui, com os cenários dele
 
   const $app = /** @type {HTMLElement} */ (document.getElementById('app'));
   // os dois ícones que ajudam: o do zap e o de ok
