@@ -11,7 +11,7 @@ const out = 'layouts/fotos/cara/', cor = c => `data:image/svg+xml,<svg xmlns='ht
     const { srv, porta } = await servir({ banco }), c = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: d, timezoneId: 'America/Bahia', serviceWorkers: 'block' });
     await c.clock.setSystemTime(Date.parse('2026-12-29T08:00:00-03:00')); const p = await c.newPage(); p.setDefaultTimeout(5000);
     p.on('pageerror', e => log.push(n + ' ERRO ' + e.message)); p.on('console', m => m.type() === 'error' && log.push(n + ' console ' + m.text()));
-    const f = async k => { await p.waitForTimeout(450); for (const [tom, t] of [['noite', ''], ['dia', 'dia']]) for (const [k2, c] of [['p', 'black'], ['b', 'white']]) {
+    const f = async k => { await p.waitForTimeout(450); for (const [tom, t] of [['noite', '']]) for (const [k2, c] of [['p', 'black'], ['b', 'white']]) {
         const r = await p.evaluate(async ([t, c]) => { document.documentElement.dataset.tom = t; const i = document.querySelector('header img'); if (!i || !i.offsetWidth) return null; i.src = c; await i.decode(); const b = i.getBoundingClientRect(); return [b.x, b.y, b.width, b.height]; }, [t, cor(c)]);
         if (!r && k2 === 'b') continue; if (r) caixas[`${n}-${k}`] = r; await p.waitForTimeout(60); await p.screenshot({ path: `${out}${n}-${k}-${tom}-${k2}.png` }); } const x = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (x > 0) log.push(`${n} ${k} rola pro lado ${x}`); };
     try {
