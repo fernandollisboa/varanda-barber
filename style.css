@@ -1,5 +1,5 @@
 /* um app com a cara da Varanda: a foto da varanda em cima, a sala escura de luz verde embaixo, a viga de madeira
-   e o barro do vaso só no que é a escolha do cliente.
+   e o barro do vaso só no que é a escolha do cliente. negrito é pouco: o nome, o que foi escolhido e o botão da vez.
    letra Barlow Condensed (fonts/, OFL), estreita, por isso o size-adjust. semáforo só no status: amarelo espera, verde confirmado */
 @font-face { font-family: 'Barlow Condensed'; src: url(fonts/BarlowCondensed-Medium.woff2) format('woff2'); font-weight: 400; size-adjust: 117%; font-display: swap; }
 @font-face { font-family: 'Barlow Condensed'; src: url(fonts/BarlowCondensed-Bold.woff2) format('woff2'); font-weight: 700; size-adjust: 117%; font-display: swap; }
@@ -8,9 +8,6 @@
   --painel: #12241b; --botao: #1d392b; --linha: #315443; --morto: #668072;
   --laranja: #e9784d; --no-laranja: #220b03; --viga: #43231b; --espera: #e0b02a; --certo: #7fd6a0; --erro: #ff9d8a;
   --embaixo: env(safe-area-inset-bottom, 0px); --foto: clamp(150px, 27vh, 236px);
-}
-[data-tom=dia] {
-  --tinta: #14211a; --apagado: #53655b; --painel: #e8edea; --botao: #fff; --linha: #c7d2cb; --morto: #87958c; --certo: #1c4637; --erro: #a8261b;
 }
 * { box-sizing: border-box; min-width: 0; }
 html { height: 100%; -webkit-text-size-adjust: 100%; }
@@ -26,11 +23,11 @@ header { position: relative; flex: none; display: flex; align-items: flex-end; g
 header img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 45%; -webkit-mask: linear-gradient(#000 52%, #0000 100%); mask: linear-gradient(#000 52%, #0000 100%); }
 header::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#0a16104d 0, #0a161000 26%, #0a1610b3 72%, #0a161000 100%); }
 header > :not(img) { position: relative; z-index: 1; }
-header b { font-size: min(62px, 15.6vw); line-height: .84; letter-spacing: -.5px; text-transform: uppercase; }
+header b { font-size: min(56px, 14.2vw); line-height: .84; letter-spacing: -.5px; text-transform: uppercase; }
 header b span { display: block; }
 header small { display: block; margin-top: 9px; font-size: 16px; line-height: 1.1; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--menta); }
 /* o logo da Varanda (logo.png, a aranha-tesoura), pintado como metal verde */
-.marca { flex: none; height: 104px; aspect-ratio: 309 / 400; background: linear-gradient(112deg, #7fb49a 0, #e6fbef 34%, #8fc3aa 52%, #d3f3e1 74%, #6fa38a 100%); -webkit-mask: url(logo.png) center / contain no-repeat; mask: url(logo.png) center / contain no-repeat; }
+.marca { flex: none; height: 96px; aspect-ratio: 309 / 400; background: linear-gradient(112deg, #7fb49a 0, #e6fbef 34%, #8fc3aa 52%, #d3f3e1 74%, #6fa38a 100%); -webkit-mask: url(logo.png) center / contain no-repeat; mask: url(logo.png) center / contain no-repeat; }
 /* a agenda do Luique é ferramenta: sem foto, o topo fica baixo */
 .agenda header { min-height: 0; align-items: center; padding-bottom: 0; }
 .agenda header img, .agenda header::after { display: none; }
@@ -42,34 +39,34 @@ header small { display: block; margin-top: 9px; font-size: 16px; line-height: 1.
 main, .tela { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .entra { animation: entra .28s cubic-bezier(.2, .8, .3, 1); }
 @keyframes entra { from { opacity: 0; transform: translateX(18px); } }
-h1 { margin: 16px 20px 12px; font-size: min(30px, 7.8vw); line-height: 1; letter-spacing: -.3px; color: #fff; }
+h1 { margin: 16px 20px 12px; font-size: min(28px, 7.4vw); font-weight: 400; line-height: 1; letter-spacing: 0; color: #fff; }
 
 /* a esteira de dias corre com o dedo */
 .dias { flex: none; display: flex; gap: 9px; overflow-x: auto; padding: 6px 20px 20px; scrollbar-width: none; }
 .dias::-webkit-scrollbar { display: none; }
-.dias button { flex: 0 0 70px; height: 86px; display: grid; align-content: center; gap: 7px; border-radius: 16px; background: #0a1610a6; color: #fff; font-size: 32px; line-height: 1; }
-.dias small { font-size: 14px; color: var(--menta); }
+.dias button { flex: 0 0 70px; height: 86px; display: grid; align-content: center; gap: 7px; border-radius: 16px; background: #0a1610a6; color: #fff; font-size: 30px; font-weight: 400; line-height: 1; }
+.dias small { font-size: 14px; font-weight: 400; color: var(--menta); }
 .dias i { font: 400 13px/1 'Barlow Condensed', system-ui, sans-serif; color: #c3d8cb; }
 /* o dia escolhido acende como a luz em volta do espelho */
-.dias [aria-pressed="true"] { background: #0a1610; box-shadow: 0 0 0 3px #e9fff2, 0 0 18px 3px #8df0b566; }
+.dias [aria-pressed="true"] { font-weight: 700; background: #0a1610; box-shadow: 0 0 0 3px #e9fff2, 0 0 18px 3px #8df0b566; }
 .dias [aria-pressed="true"] i { color: #fff; }
 
 .painel { flex: 1; min-height: 0; overflow-y: auto; background: var(--painel); border-radius: 24px 24px 0 0; padding: 20px 20px 116px; }
 .painel p { margin: 0 0 12px; }
-h2 { margin: 0 0 11px; font-size: 18px; display: flex; align-items: baseline; justify-content: space-between; }
+h2 { margin: 0 0 11px; font-size: 18px; font-weight: 400; display: flex; align-items: baseline; justify-content: space-between; }
 h2 span { font-weight: 400; font-size: 16px; color: var(--apagado); }
 .horas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; margin-bottom: 24px; }
-.horas button { height: 54px; border-radius: 12px; background: var(--botao); box-shadow: inset 0 0 0 1.5px var(--linha); font-size: 20px; }
-.horas button:disabled { background: none; box-shadow: none; font-weight: 400; color: var(--morto); text-decoration: line-through; }
+.horas button { height: 54px; border-radius: 12px; background: var(--botao); box-shadow: inset 0 0 0 1px var(--linha); font-size: 20px; font-weight: 400; }
+.horas button:disabled { background: none; box-shadow: none; color: var(--morto); text-decoration: line-through; }
 .horas.lendo button { background: var(--botao); opacity: .55; color: transparent; text-decoration: none; }
-.horas [aria-pressed="true"] { background: var(--laranja); box-shadow: none; color: var(--no-laranja); }
+.horas [aria-pressed="true"] { background: var(--laranja); box-shadow: none; font-weight: 700; color: var(--no-laranja); }
 .horas button:active:not(:disabled) { transform: scale(.94); }
 
 .principal { display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%; min-height: 60px; padding: 8px 16px; border-radius: 18px; background: var(--laranja); color: var(--no-laranja); font-size: min(20px, 5.2vw); }
 .principal:disabled { opacity: .6; }
 .principal:active:not(:disabled) { transform: scale(.98); }
 .claro { width: 100%; min-height: 54px; border-radius: 15px; box-shadow: inset 0 0 0 1.5px var(--linha); background: var(--botao); }
-.link { min-height: 48px; color: var(--menta); }
+.link { min-height: 48px; font-weight: 400; color: var(--menta); }
 .ic { width: 1.2em; height: 1.2em; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .erro { color: var(--erro); font-weight: 700; }
 .erro:empty { display: none; }
@@ -85,7 +82,7 @@ h2 span { font-weight: 400; font-size: 16px; color: var(--apagado); }
 .passe .cima { padding: 22px 22px 18px; overflow-wrap: anywhere; }
 .passe .marca { position: absolute; right: 16px; top: 18px; height: 132px; background: linear-gradient(112deg, #17392d 0, #2d5c49 30%, #8fb9a5 47%, #23493a 58%, #12312a 100%); }
 .quando { display: block; margin: 10px 0 14px; font-size: 88px; line-height: .9; letter-spacing: -1px; }
-.passe .status { position: relative; margin: 0; padding: 15px 22px 17px; border-top: 3px dotted #1c463780; font-weight: 700; font-size: 18px; }
+.passe .status { position: relative; margin: 0; padding: 15px 22px 17px; border-top: 3px dotted #1c463780; font-size: 18px; }
 .passe .status::before { content: ''; display: inline-block; width: 12px; height: 12px; margin-right: 9px; border-radius: 50%; background: var(--espera); }
 .passe .status.ok::before { background: var(--mata); }
 .acoes { display: grid; gap: 4px; padding: 16px 20px; }
@@ -98,7 +95,7 @@ h2 span { font-weight: 400; font-size: 16px; color: var(--apagado); }
 @keyframes sobe { from { transform: translateY(60%); } }
 .fecha { display: block; width: 100%; height: 44px; }
 .fecha::before { content: ''; display: block; width: 46px; height: 5px; margin: auto; border-radius: 9px; background: var(--linha); }
-.gaveta h2 { display: block; margin: 0 0 16px; font-size: min(32px, 7.8vw); line-height: 1.02; letter-spacing: -.6px; }
+.gaveta h2 { display: block; margin: 0 0 16px; font-size: min(30px, 7.6vw); line-height: 1.04; }
 .gaveta h2::first-letter { text-transform: uppercase; }
 .gaveta .erro { margin: 10px 0 0; }
 label { display: block; margin-bottom: 12px; font-size: 15px; color: var(--apagado); }
@@ -110,8 +107,8 @@ input { display: block; width: 100%; height: 56px; margin-top: 5px; padding: 0 1
 .pedido.ok { border-left-color: var(--certo); }
 .pedido.alvo { background: #e0b02a2e; }
 .pedido button { flex: none; display: flex; align-items: center; gap: 7px; min-height: 50px; padding: 0 16px; border-radius: 15px; background: var(--laranja); color: var(--no-laranja); }
-.pedido .status { flex: none; padding-right: 12px; display: flex; align-items: center; gap: 6px; font-weight: 700; color: var(--certo); }
-.tel { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; font-weight: 700; color: var(--certo); white-space: nowrap; }
+.pedido .status { flex: none; padding-right: 12px; display: flex; align-items: center; gap: 6px; color: var(--certo); }
+.tel { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; color: var(--certo); white-space: nowrap; }
 .vazio { color: var(--apagado); }
 .painel > input { margin: 0 0 12px; }
 .painel > .principal { margin-bottom: 12px; }
@@ -130,7 +127,7 @@ input { display: block; width: 100%; height: 56px; margin-top: 5px; padding: 0 1
   /* a foto não tem tamanho pra tela toda: fica nítida à direita e some pro lado do nome */
   header img { left: auto; width: min(720px, 60%); object-position: 50% 62%; -webkit-mask: linear-gradient(90deg, #0000, #000 45%); mask: linear-gradient(90deg, #0000, #000 45%); }
   header::after { display: none; }
-  header b { font-size: 92px; }
+  header b { font-size: 84px; }
   header small { font-size: 20px; }
   header .marca { height: 150px; }
   .agenda header { padding: 26px var(--lado) 0; }
