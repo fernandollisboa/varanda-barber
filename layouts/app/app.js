@@ -14,19 +14,18 @@
   const sao = n => (n === 0 ? 'lotado' : n === 1 ? '1 livre' : n + ' livres');
   const extenso = x => (x.hoje ? 'hoje, ' : x.amanha ? 'amanhã, ' : '') + `${x.sem} ${x.num}`;
   const turno = (t, hs) => `<h2>${t}<span>${sao(hs.filter(x => !V.cheio(d, x)).length)}</span></h2><div class="horas">${hs.map(x => `<button data-h="${x}" aria-pressed="${x === h}"${V.cheio(d, x) ? ' disabled' : ''}>${V.hh(x)}</button>`).join('')}</div>`;
-  // o cartão: uma teia de 10 fios, cada corte acende um
+  // o cartão: uma teia de 10 pedaços, cada corte acende um; o prêmio fica no meio
   const teia = n => {
     const p = (i, r) => { const a = (i / 10) * 2 * Math.PI - Math.PI / 2; return [150 + r * Math.cos(a), 150 + r * Math.sin(a)].map(v => v.toFixed(1)); };
     let s = '';
     for (let i = 0; i < 10; i++) { const [x, y] = p(i, 134); s += `<line x1="150" y1="150" x2="${x}" y2="${y}" stroke="#2f7a52" stroke-width="2"/>`; }
     for (let i = 0; i < 10; i++) for (const r of [38, 70, 102, 130]) s += `<path d="M${p(i, r).join(' ')}Q${p(i + .5, r * .84).join(' ')} ${p(i + 1, r).join(' ')}" fill="none" stroke="${i < n ? '#a7f3c8' : '#2f7a52'}" stroke-width="${i < n ? 4.5 : 1.5}" stroke-linecap="round"/>`;
-    const [gx, gy] = p(9.5, 100);
-    return `<svg viewBox="0 0 300 300" role="img" aria-label="${n} de 10 cortes">${s}<circle cx="${gx}" cy="${gy}" r="26" fill="#ff6a3d"/><text x="${gx}" y="${+gy + 5}" text-anchor="middle">grátis</text></svg>`;
+    return `<svg viewBox="0 0 300 300" role="img" aria-label="${n} de 10 cortes">${s}<circle cx="150" cy="150" r="28" fill="#ff6a3d"/><text x="150" y="155" text-anchor="middle">grátis</text></svg>`;
   };
   const TELAS = {
     marcar: () => pedido ? `<h1>${ok ? 'Tá marcado' : 'Quase lá'}</h1><section class="passe"><div class="cima"><span class="marca" aria-hidden="true"></span>${extenso(pedido.d)}<b class="quando">${V.hh(pedido.h)}</b>${V.esc(nome.trim())}, corte com o Luique</div><p class="status ${ok ? 'ok' : ''}">${ok ? 'O Luique confirmou' : 'Falta o Luique confirmar'}</p></section><div class="acoes"><button class="principal" id="zap">${ic('zap')} ${ok ? 'Falar com' : 'Avisar'} o Luique no WhatsApp</button><button class="link" id="troca">Remarcar</button></div>`
       : `<h1>Marcar horário</h1><div class="dias">${V.dias.map(x => `<button data-d="${x.i}" aria-pressed="${x === d}"><small>${x.hoje ? 'hoje' : x.sem}</small>${x.dia}<i>${sao(V.livres(x).length)}</i></button>`).join('')}</div><div class="painel">${turno('Manhã', V.MANHA)}${turno('Tarde', V.TARDE)}</div>${h ? `<div class="escolhida"><b>${V.hh(h)}<small>${extenso(d)}</small></b><button class="principal" id="abre">Marcar</button></div>` : ''}`,
-    cartao: () => { const n = V.FEITOS + (ok ? 1 : 0), f = V.META - n; return `<h1>Cartão fidelidade</h1><div class="rola"><section class="fid">${teia(n)}<p><b>Faltam ${f} cortes</b>Fechou 10, o próximo é de graça.</p></section><ul class="cortes">${['5 dez', '14 nov', '24 out'].map(x => `<li>Corte com o Luique<span>${x}</span></li>`).join('')}</ul></div>`; },
+    cartao: () => { const n = V.FEITOS + (ok ? 1 : 0), f = V.META - n; return `<h1>Cartão fidelidade</h1><div class="rola"><section class="fid">${teia(n)}<p><b>Faltam ${f} cortes</b>Fechou a teia, o próximo é de graça.</p></section><ul class="cortes">${['5 dez', '14 nov', '24 out'].map(x => `<li>Corte com o Luique<span>${x}</span></li>`).join('')}</ul></div>`; },
     casa: () => `<h1>Barbearia</h1><div class="rola"><div class="fotos">${['foto de um corte', 'foto do salão', 'foto do Luique'].map(x => `<i>${ic('foto')}${x}</i>`).join('')}</div><dl class="info"><dt>Aberta</dt><dd>Segunda a sábado, das 9h às 19h</dd><dt>Serviços e preços</dt><dd class="falta">falta o Luique passar</dd><dt>Onde fica</dt><dd class="falta">falta o endereço</dd></dl></div>`,
   };
   function pinta(entra) {
