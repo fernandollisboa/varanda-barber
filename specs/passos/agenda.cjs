@@ -101,7 +101,7 @@ Dado('que a tela tem {int} por {int}', ({ mundo }, width, height) => { mundo.tel
 // à vista de verdade: inteiro na tela e sem nada por cima (a barra de baixo, por exemplo)
 const aoAlcance = async (/** @type {any} */ el) => {
   await expect(el).toBeInViewport({ ratio: 1 });
-  await expect.poll(() => el.evaluate((/** @type {Element} */ e) => { const r = e.getBoundingClientRect(); return [r.top + 3, r.bottom - 3].every(y => e.contains(document.elementFromPoint(r.left + r.width / 2, y))); })).toBe(true);
+  await expect.poll(() => el.evaluate((/** @type {Element} */ e) => { const r = e.getBoundingClientRect(); return [r.top + 3, r.bottom - 3].map(y => { const c = document.elementFromPoint(r.left + r.width / 2, y); return e.contains(c) ? 'livre' : `coberto em ${Math.round(y)} por ${c?.id || c?.className || c?.tagName}`; }).join(', '); })).toBe('livre, livre');
 };
 // com a roda do mouse, que só rola o que a pessoa também consegue rolar
 const rolaTudo = async (/** @type {any} */ p) => { await p.locator('main').hover({ position: { x: 60, y: 40 } }); await p.mouse.wheel(0, 4000); await p.waitForTimeout(150); };
@@ -109,7 +109,7 @@ Então('o botão do WhatsApp aparece sem rolar', ({ mundo }) => aoAlcance(mundo.
 Então('rolando até o fim ela alcança o de remarcar', async ({ mundo }) => { await rolaTudo(mundo.p); await aoAlcance(mundo.p.getByRole('button', { name: 'remarcar' })); });
 Quando('{word} rola até o fim', ({ mundo }, _quem) => rolaTudo(mundo.p));
 Então('o topo saiu da tela e a barra continua', async ({ mundo }) => {
-  await expect(mundo.p.locator('header b')).not.toBeInViewport();
+  expect((await mundo.p.locator('header').boundingBox())?.y).toBeLessThan(-60);
   await aoAlcance(mundo.p.getByRole('button', { name: 'Barbearia' }));
 });
 Então('dá pra tocar no último horário', ({ mundo }) => aoAlcance(mundo.p.getByRole('button', { name: '18:30', exact: true })));
