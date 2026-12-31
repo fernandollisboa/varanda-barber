@@ -110,7 +110,15 @@
     g.contar = [...(g.contar || []).filter((/** @type {any} */ v) => valido(v) && !mesmo(v, u)), u]; g.meus = [];
     grava(g);
   };
+  /** o relógio do celular tava adiantado e um pedido que ainda vai acontecer foi parar na fidelidade: volta a valer */
+  const devolveFuturo = () => {
+    const g = guarda(), ainda = (/** @type {any} */ v) => valido(v) && !acabou(v), u = [...(g.cortes || []), ...(g.contar || [])].filter(ainda).slice(-1)[0];
+    if (!u || (g.meus || []).length) return;
+    g.meus = [u]; g.contar = (g.contar || []).filter((/** @type {any} */ v) => !ainda(v)); g.cortes = (g.cortes || []).filter((/** @type {any} */ v) => !ainda(v));
+    grava(g);
+  };
   async function contaCortes() {
+    devolveFuturo();
     guardaPassado();
     const d = new Date(); d.setDate(d.getDate() - 7); const semana = iso(d); // o barbeiro ainda pode confirmar atrasado
     for (const v of guarda().contar || []) {
@@ -120,13 +128,14 @@
       if (meuMesmo && !p.ok && v.dia >= semana) continue;
       const g = guarda();
       g.contar = (g.contar || []).filter((/** @type {any} */ x) => valido(x) && !mesmo(x, v));
-      if (meuMesmo && p.ok && !cortes().some(x => mesmo(x, v))) g.cortes = [...cortes(), { dia: v.dia, hora: v.hora }];
+      if (meuMesmo && p.ok && !cortes().some(x => mesmo(x, v))) g.cortes = [...cortes(), { dia: v.dia, hora: v.hora, tel: v.tel }];
       grava(g);
     }
     if (aba === 'fidelidade') pinta();
   }
 
-  async function cliente() {
+  /** entra: se a tela chega de lado; quem já desenhou o pedido antes de ler não repete */
+  async function cliente(entra = true) {
     // sem internet não dá pra dizer que o pedido sumiu: fica o último que a tela sabia, ou o aviso de que não deu pra ver
     const minha = ++vez, li = await meuPedido().catch(() => undefined);
     if (minha !== vez) return;
@@ -134,7 +143,7 @@
     if (li !== undefined) meu = li;
     semVer = li === undefined && !meu;
     if (!meu) remarcando = false;
-    if (semVer || (meu && !remarcando)) return pinta(aba === 'marcar');
+    if (semVer || (meu && !remarcando)) return pinta(entra && aba === 'marcar');
     await abreAgenda();
   }
 
@@ -307,7 +316,8 @@
     meu = { dia: d, hora: h, p: agenda[d]?.[h] || { nome, tel, em: 0, ...clean({ [h]: await r.json().catch(() => null) })[h] } };
     remarcando = false; hora = '';
     fechaGaveta(true);
-    await cliente();
+    pinta(true); // já mostra o pedido: com internet lenta, os horários ficavam na tela e dava pra marcar de novo
+    await cliente(false);
     await soltaVelhos();
   }
 
@@ -404,7 +414,7 @@
     else if (b.id === 'marcar') abreGaveta();
     else if (b.id === 'fecha') fechaGaveta();
     else if (b.id === 'remarca') { remarcando = true; dia = aviso = ''; cliente(); }
-    else if (b.id === 'volta') { remarcando = false; aviso = ''; cliente(); }
+    else if (b.id === 'volta') { remarcando = false; hora = aviso = ''; pinta(true); cliente(false); }
   });
   // o Enter do teclado do celular também confirma; tocar fora da gaveta ou o Esc fecha
   $modal.addEventListener('submit', e => { e.preventDefault(); if (!$('confirma').disabled) confirma(); });

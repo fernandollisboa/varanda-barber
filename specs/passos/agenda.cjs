@@ -121,9 +121,10 @@ Então('a fidelidade de {word} tem {int} corte(s)', async ({ mundo }, quem, n) =
 });
 Quando('{word} toca no último horário', ({ mundo }, _quem) => mundo.p.getByRole('button', { name: '18:30', exact: true }).click());
 Quando('{word} toca em remarcar', ({ mundo }, _quem) => mundo.p.getByRole('button', { name: 'remarcar' }).click());
+Quando('{word} deixa como está', ({ mundo }, _quem) => mundo.p.getByRole('button', { name: 'Deixar como está' }).click());
 Dado('que a leitura do pedido demora', ({ mundo }) => { const chegou = new Promise(r => { mundo.chega = r; }); mundo.antes = async m => { if (m === 'GET') await chegou; }; });
 Quando('a leitura do pedido chega', ({ mundo }) => { mundo.antes = null; mundo.chega(); });
-Quando('são {int}h', ({ mundo }, h) => mundo.p.context().clock.setSystemTime(Date.parse(`${HOJE}T${h}:00:00-03:00`)));
+Quando('são {int}h', ({ mundo }, h) => mundo.p.context().clock.setSystemTime(Date.parse(`${HOJE}T${String(h).padStart(2, '0')}:00:00-03:00`)));
 Quando('{word} escolhe {int}h e confirma', async ({ mundo }, _quem, h) => {
   await escolhe(mundo.p, h); await expect(mundo.p.locator('#meu')).toContainText(`${h}:00`);
 });
