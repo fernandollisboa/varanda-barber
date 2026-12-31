@@ -65,7 +65,7 @@ h2 span { font-weight: 400; font-size: 16px; color: var(--apagado); }
 .passe { position: relative; margin: 6px 20px 0; border-radius: 28px; overflow: hidden; background: var(--menta); color: var(--fundo); }
 .passe .cima { padding: 22px 22px 18px; overflow-wrap: anywhere; }
 .passe .marca { position: absolute; right: -16px; top: -18px; height: 200px; background: var(--mata); opacity: .13; transform: rotate(14deg); }
-.quando { display: block; margin: 4px 0 6px; font-size: 88px; line-height: .9; letter-spacing: -4px; }
+.quando { display: block; margin: 10px 0 14px; font-size: 88px; line-height: .9; letter-spacing: -1px; }
 .passe .status { position: relative; margin: 0; padding: 15px 22px 17px; border-top: 3px dotted var(--mata); font-weight: 700; font-size: 18px; }
 .passe .status::before { content: ''; display: inline-block; width: 12px; height: 12px; margin-right: 9px; border-radius: 50%; background: var(--espera); }
 .passe .status.ok::before { background: var(--mata); }
