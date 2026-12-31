@@ -234,6 +234,7 @@
   /** desenha a tela; entra = tela nova (anima e começa do topo), senão guarda a rolagem e o foco */
   function pinta(entra = false) {
     pintouEm = iso(new Date());
+    document.body.classList.toggle('dentro', aba !== 'marcar');
     const rola = scrollY, lado = $app.querySelector('.dias')?.scrollLeft || 0;
     const f = /** @type {HTMLElement} */ (document.activeElement), chave = f?.id ? '#' + f.id : ['dia', 'hora'].filter(k => f?.dataset?.[k]).map(k => `[data-${k}="${f.dataset[k]}"]`)[0];
     $app.innerHTML = `<div class="tela${entra ? ' entra' : ''}">${TELAS[aba]()}</div>`;

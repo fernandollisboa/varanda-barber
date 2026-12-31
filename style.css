@@ -35,13 +35,13 @@ header b span { display: block; }
 header small { display: block; margin-top: 9px; font: 400 16px/1.1 'Barlow Condensed', system-ui, sans-serif; letter-spacing: 0; text-transform: none; color: var(--menta); }
 /* o logo da Varanda (logo.png, a aranha-tesoura), pintado como metal verde */
 .marca { flex: none; height: 96px; aspect-ratio: 309 / 400; background: linear-gradient(112deg, #7fb49a 0, #e6fbef 34%, #8fc3aa 52%, #d3f3e1 74%, #6fa38a 100%); -webkit-mask: url(logo.png) center / contain no-repeat; mask: url(logo.png) center / contain no-repeat; }
-/* a agenda do Luique é ferramenta: sem foto, o topo fica baixo */
-.agenda header { min-height: 0; align-items: center; padding-bottom: 0; }
-.agenda header img, .agenda header::after { display: none; }
-.agenda header b { font-size: 28px; line-height: 1; }
-.agenda header b span { display: inline; }
-.agenda header small { margin-top: 3px; }
-.agenda .marca { height: 44px; }
+/* a agenda do Luique é ferramenta, e fidelidade e barbearia já têm o que mostrar: sem foto, o topo fica baixo */
+:is(.agenda, .dentro) header { min-height: 0; align-items: center; padding-bottom: 0; }
+:is(.agenda, .dentro) header img, :is(.agenda, .dentro) header::after { display: none; }
+:is(.agenda, .dentro) header b { font-size: 28px; line-height: 1; }
+:is(.agenda, .dentro) header b span { display: inline; }
+:is(.agenda, .dentro) header small { margin-top: 3px; }
+:is(.agenda, .dentro) .marca { height: 44px; }
 
 main, .tela { flex: 1; display: flex; flex-direction: column; }
 /* a barra da hora fica de fora: dentro de algo que se mexe, o fixed dela perde o chão da tela */
@@ -167,9 +167,9 @@ input { display: block; width: 100%; height: 56px; margin-top: 5px; padding: 0 1
   header b { font-size: 104px; }
   header small { font-size: 20px; }
   header .marca { height: 150px; }
-  .agenda header { padding: 26px var(--lado) 0; }
-  .agenda header b { font-size: 36px; }
-  .agenda .marca { height: 56px; }
+  :is(.agenda, .dentro) header { padding: 26px var(--lado) 0; }
+  :is(.agenda, .dentro) header b { font-size: 36px; }
+  :is(.agenda, .dentro) .marca { height: 56px; }
   h1 { margin: 26px var(--lado) 16px; font-size: 40px; }
   .dias { padding: 6px var(--lado) 26px; }
   .dias button { flex-basis: 104px; height: 112px; font-size: 42px; }
@@ -196,7 +196,7 @@ input { display: block; width: 100%; height: 56px; margin-top: 5px; padding: 0 1
   header b { font-size: 62px; }
   header small { font-size: 17px; margin-top: 7px; }
   header .marca { height: 96px; }
-  .agenda .marca { height: 48px; }
+  :is(.agenda, .dentro) .marca { height: 48px; }
   h1 { margin: 16px var(--lado) 10px; font-size: 32px; }
   .dias { padding-bottom: 18px; }
   .dias button { height: 92px; font-size: 34px; }
