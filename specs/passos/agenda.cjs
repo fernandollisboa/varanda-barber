@@ -8,7 +8,7 @@ class Mundo {
   async abre(quem, busca = '') {
     if (quem !== 'barbeiro') this.quem = quem;
     if (this.abas[quem]) { await this.abas[quem].goto(this.base + '/' + busca); return (this.p = this.abas[quem]); }
-    const ctx = await this.browser.newContext({ timezoneId: 'America/Sao_Paulo' });
+    const ctx = await this.browser.newContext({ timezoneId: 'America/Sao_Paulo', ...(this.tela ? { viewport: this.tela } : {}) });
     await ctx.clock.setSystemTime(this.agora);
     await ctx.route(servir.DB_FALSO + '/**', async r => { const q = r.request(), u = new URL(q.url()); if (this.semRede || (await this.antes?.(q.method(), u.pathname)) === false) return r.abort();
       const perde = this.perdeResposta && q.method() === 'PUT'; if (perde) this.perdeResposta = false;
@@ -95,6 +95,13 @@ Então('ele vê o pedido de {word} com o zap {string}', async ({ mundo }, quem, 
 Então('ela vê só o pedido, com o botão de remarcar', async ({ mundo }) => {
   await expect(mundo.p.locator('#meu').getByRole('button', { name: 'remarcar' })).toBeVisible();
   await expect(mundo.p.locator('#modal')).toBeHidden();
+});
+Dado('que a tela tem {int} por {int}', ({ mundo }, width, height) => { mundo.tela = { width, height }; });
+Então('o botão do WhatsApp aparece sem rolar', ({ mundo }) => expect(mundo.p.getByRole('link', { name: 'Avisar o Luique no WhatsApp' })).toBeInViewport({ ratio: 1 }));
+// com a roda do mouse, que só rola o que a pessoa também consegue rolar
+Então('rolando até o fim ela alcança o de remarcar', async ({ mundo }) => {
+  await mundo.p.locator('.quando').hover(); await mundo.p.mouse.wheel(0, 3000);
+  await expect(mundo.p.getByRole('button', { name: 'remarcar' })).toBeInViewport({ ratio: 1 });
 });
 Quando('{word} remarca pro horário de {int}h de hoje', async ({ mundo }, quem, h) => {
   const p = await mundo.abre(quem);
