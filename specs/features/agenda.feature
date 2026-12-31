@@ -175,10 +175,55 @@ Funcionalidade: Agendar corte na Varanda
 
   Cenário: com internet lenta, quem já tem pedido não vê horário pra marcar de novo
     Dado que Ana pediu o horário de 10h de hoje
-    E que a leitura do pedido demora
+    E a leitura do pedido demora
     Quando Ana abre o link
     E Ana abre a parte "Horários"
     Então aparece "Vendo seu horário"
+    Quando a leitura do pedido chega
+    Então aparece "Falta o Luique confirmar"
+
+  Cenário: com internet lenta, o pedido aparece assim que grava
+    Quando Bruno escolhe 10h de hoje
+    E a leitura do pedido demora
+    E Bruno confirma com nome e zap
+    Então aparece "Falta o Luique confirmar"
+    E nenhum horário aparece
+    Quando a leitura do pedido chega
+    Então aparece "Falta o Luique confirmar"
+
+  Cenário: com internet lenta, desistir de remarcar volta pro pedido na hora
+    Dado que Ana pediu o horário de 10h de hoje
+    Quando Ana abre o link
+    E Ana toca em remarcar
+    E a leitura do pedido demora
+    E Ana deixa como está
+    Então aparece "Falta o Luique confirmar"
+    E nenhum horário aparece
+    Quando a leitura do pedido chega
+    Então aparece "Falta o Luique confirmar"
+
+  Cenário: o relógio do celular adiantado não some com o pedido
+    Quando Ana marca o horário de 10h de hoje
+    E o Luique confirma o pedido das 10h de hoje
+    E são 15h
+    E Ana volta pro app
+    E Ana abre a parte "Fidelidade"
+    Então a fidelidade de Ana tem 1 corte
+    Quando são 8h
+    E Ana abre o link
+    Então aparece "Confirmado"
+    Quando Ana abre a parte "Fidelidade"
+    Então a fidelidade de Ana tem 0 cortes
+
+  Cenário: o relógio acerta com o app aberto e o pedido volta sem recarregar
+    Quando Ana marca o horário de 10h de hoje
+    E são 15h
+    E Ana volta pro app
+    Então aparece "Marcar horário"
+    Quando são 8h
+    E a leitura do pedido demora
+    E Ana volta pro app
+    Então nenhum horário aparece
     Quando a leitura do pedido chega
     Então aparece "Falta o Luique confirmar"
 
