@@ -1,27 +1,74 @@
 # language: pt
 Funcionalidade: Agendar corte na Varanda
-  Na chegada, um pop-up no meio da tela pede em três passos: o dia (segunda a sábado), a hora
-  (poltronas de 30 em 30 minutos, das 9:00 às 18:30, manhã e tarde) e confirmar, com nome e zap. O horário só vale quando o barbeiro aceita pela agenda dele (?admin), que só abre com a senha dele.
+  O cliente escolhe o dia (segunda a sábado) e a hora (de 30 em 30 minutos, das 9:00 às 18:30, manhã e tarde) na mesma
+  tela, e confirma com nome e zap. O horário só vale quando o barbeiro aceita pela agenda dele (?admin), que só abre com a senha dele.
 
   Contexto:
     Dado que hoje é terça, 10/3, às 8h
 
-  Cenário: o cliente marca tudo no pop-up e fica esperando o barbeiro
+  Cenário: o cliente marca e fica esperando o barbeiro
     Quando Ana marca o horário de 10h de hoje
-    Então Ana vê "esperando o barbeiro aceitar"
+    Então Ana vê "Falta o Luique confirmar"
 
-  Cenário: com a manhã lotada, as poltronas já abrem na tarde
+  Cenário: com a manhã lotada, a tarde continua à mão
     Dado que a manhã de hoje está toda ocupada
     Quando Bruno escolhe o dia de hoje
-    Então aparecem as poltronas da tarde
+    Então a manhã está lotada e a tarde dá pra escolher
+
+  Cenário: com hoje lotado, já abre no primeiro dia com vaga
+    Dado que hoje está todo ocupado
+    Quando Bruno abre o link
+    Então o dia que abre é "qua 11/3"
+
+  Cenário: sem internet, nenhum horário aparece como livre
+    Dado que o celular está sem internet
+    Quando Bruno abre o link
+    Então aparece "Não deu pra ver os horários"
+    E nenhum horário aparece
+    Quando a internet volta e Bruno tenta de novo
+    Então o horário de 11h está livre
+
+  Cenário: o horário que saiu enquanto o cliente escrevia não é dele
+    Quando Bruno escolhe 10h de hoje
+    E o horário de 10h de hoje sai enquanto Bruno escreve
+    E Bruno confirma com nome e zap
+    Então aparece "Esse horário acabou de sair"
+    E o horário de 10h está ocupado
+
+  Cenário: a internet que oscila no meio não some com o pedido
+    Quando Bruno marca 10h de hoje e a releitura do dia falha no meio
+    Então Bruno vê "10:00"
+
+  Cenário: com o app aberto há horas, o horário que passou não dá pra marcar
+    Quando Bruno abre o link
+    E o celular fica aberto até as 15h
+    E Bruno toca no horário de 10h
+    Então aparece "Esse horário já passou"
+    E o horário de 10h está ocupado
+
+  Cenário: quem volta pro app vê os horários de agora
+    Quando Bruno abre o link
+    E o celular fica aberto até as 15h
+    E Bruno volta pro app
+    Então o horário de 10h está ocupado
+    E aparece "já passou"
+    E o horário de 16h está livre
+
+  Cenário: sem internet, quem já tem pedido não acha que perdeu
+    Dado que Ana pediu o horário de 10h de hoje
+    E que o celular está sem internet
+    Quando Ana abre o link
+    Então aparece "Não deu pra ver seu pedido"
+    Quando a internet volta e Ana tenta de novo
+    Então ela vê só o pedido, com o botão de remarcar
 
   Cenário: dá pra pegar meia hora
     Quando Ana marca o horário das "10:30" de hoje
-    Então Ana vê "às 10:30"
+    Então Ana vê "10:30"
 
-  Cenário: na chegada, o pop-up já pergunta o dia
+  Cenário: na chegada, já dá pra escolher o dia
     Quando Bruno abre o link
-    Então o pop-up pergunta o dia
+    Então já dá pra escolher o dia
 
   Cenário: quem já marcou neste celular não digita nome e zap de novo
     Dado que Bruno já marcou antes neste celular
@@ -30,7 +77,7 @@ Funcionalidade: Agendar corte na Varanda
 
   Cenário: sem o zap não confirma
     Quando Bruno escolhe 10h de hoje e confirma só com o nome
-    Então aparece "põe seu zap com DDD"
+    Então aparece "Falta o WhatsApp com DDD"
 
   Cenário: horário pedido não fica livre pra mais ninguém
     Dado que Ana pediu o horário de 10h de hoje
@@ -46,8 +93,43 @@ Funcionalidade: Agendar corte na Varanda
   Cenário: remarcar troca o horário e libera o antigo
     Dado que Ana pediu o horário de 10h de hoje
     Quando Ana remarca pro horário de 11h de hoje
-    Então Ana vê "às 11:00"
+    Então Ana vê "11:00"
     E na agenda do barbeiro Ana está só às 11h
+
+  Cenário: remarcar em duas abas não apaga o horário novo
+    Dado que Ana pediu o horário de 10h de hoje
+    Quando Ana remarca pro horário de 11h em duas abas
+    Então no banco, o horário de 11h de hoje é de Ana
+    E no banco, o horário de 10h de hoje está solto
+
+  Cenário: se a internet cai na remarcação, o horário antigo é solto na próxima visita
+    Dado que Ana pediu o horário de 10h de hoje
+    E que a internet cai na hora de soltar um horário
+    Quando Ana remarca pro horário de 11h de hoje
+    Então no banco, o horário de 10h de hoje é de Ana
+    Quando a internet volta
+    E Ana abre o link
+    Então no banco, o horário de 10h de hoje está solto
+    E Ana vê "11:00"
+
+  Cenário: remarcar de novo solta também o horário que ficou preso
+    Dado que Ana pediu o horário de 10h de hoje
+    E que a internet cai na hora de soltar um horário
+    Quando Ana remarca pro horário de 11h de hoje
+    E a internet volta
+    E Ana remarca pro horário de 12h de hoje
+    Então no banco, o horário de 10h de hoje está solto
+    E no banco, o horário de 11h de hoje está solto
+    E no banco, o horário de 12h de hoje é de Ana
+
+  Cenário: o pedido gravou mas a resposta se perdeu, e tentar de novo funciona
+    Dado que a resposta do próximo pedido vai se perder
+    Quando Bruno escolhe 10h de hoje
+    E Bruno confirma com nome e zap
+    Então aparece "Sem conexão, tenta de novo"
+    Quando Bruno confirma com nome e zap
+    Então aparece "Falta o Luique confirmar"
+    E no banco, o horário de 10h de hoje é de Bruno
 
   Cenário: o pedido vai pro zap do Luique com o link pra aceitar
     Quando Ana marca o horário de 10h de hoje
@@ -61,12 +143,17 @@ Funcionalidade: Agendar corte na Varanda
   Cenário: o barbeiro aceita e o cliente vê confirmado
     Dado que Ana pediu o horário de 10h de hoje
     Quando o barbeiro aceita o pedido de Ana pelo link dele
-    Então Ana vê "confirmado pelo barbeiro"
+    Então Ana vê "O Luique confirmou"
 
   Cenário: depois do último horário, o primeiro dia já é amanhã
     Dado que hoje é terça, 10/3, às 19h
     Quando Bruno abre o link
     Então o primeiro dia é "qua 11/3"
+
+  Cenário: sem internet, a agenda não finge que está vazia
+    Dado que o celular está sem internet
+    Quando o barbeiro abre a agenda
+    Então aparece "Não deu pra ver os pedidos"
 
   Cenário: o Luique cria a senha pelo link e já cai na agenda
     Dado que o Luique ainda não criou a senha

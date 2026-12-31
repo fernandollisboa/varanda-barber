@@ -1,1 +1,1 @@
-Saira Extra Condensed Black (fonts/SairaExtraCondensed.woff2): Copyright 2016 The Saira Project Authors. SIL Open Font License 1.1 (https://openfontlicense.org), não MIT.
+National Park (fonts/NationalPark-Regular.woff2 e fonts/NationalPark-Bold.woff2, só com as letras do português): Copyright 2025 The National Park Project Authors (https://github.com/benhoepner/National-Park). SIL Open Font License 1.1 (https://openfontlicense.org), não MIT.
