@@ -15,7 +15,7 @@ const out = 'layouts/fotos/cara/', cor = c => `data:image/svg+xml,<svg xmlns='ht
         const r = await p.evaluate(async ([t, c]) => { document.documentElement.dataset.tom = t; const i = document.querySelector('header img'); if (!i || !i.offsetWidth) return null; i.src = c; await i.decode(); const b = i.getBoundingClientRect(); return [b.x, b.y, b.width, b.height]; }, [t, cor(c)]);
         if (!r && k2 === 'b') continue; if (r) caixas[`${n}-${k}`] = r; await p.waitForTimeout(60); await p.screenshot({ path: `${out}${n}-${k}-${tom}-${k2}.png` }); } const x = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (x > 0) log.push(`${n} ${k} rola pro lado ${x}`); };
     try {
-      await p.goto(`http://localhost:${porta}/`); await f('1-abre'); await p.click('[data-hora=h1130]'); await f('2-hora'); await p.click('#marcar'); await f('3-gaveta');
+      await p.goto(`http://localhost:${porta}/`); await f('1-abre'); await p.evaluate(() => { document.querySelector('header b').style.visibility = 'hidden'; }); await f('0-chapa'); await p.evaluate(() => { document.querySelector('header b').style.visibility = ''; }); await p.click('[data-hora=h1130]'); await f('2-hora'); await p.click('#marcar'); await f('3-gaveta');
       await p.click('#confirma'); await f('3b-erro'); await p.fill('#nome', 'Fernando'); await p.fill('#tel', '79999990000'); await p.click('#confirma'); await p.waitForSelector('#meu'); await f('4-pedido');
       await p.click('#remarca'); await f('5-remarca'); await p.click('#volta'); await p.waitForSelector('#meu');
       const g = await p.evaluate(() => localStorage.getItem('varanda')); await p.evaluate(() => localStorage.setItem('varanda', JSON.stringify({ senha: 'navalha77' })));
