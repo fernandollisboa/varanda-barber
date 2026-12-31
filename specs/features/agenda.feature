@@ -145,6 +145,24 @@ Funcionalidade: Agendar corte na Varanda
     Quando o barbeiro aceita o pedido de Ana pelo link dele
     Então Ana vê "Confirmado"
 
+  Esquema do Cenário: em tela baixa, os botões do pedido continuam ao alcance
+    Dado que a tela tem <largura> por <altura>
+    E que Ana pediu o horário de 10h de hoje
+    Quando Ana abre o link
+    Então o botão do WhatsApp aparece sem rolar
+    E rolando até o fim ela alcança o de remarcar
+
+    Exemplos:
+      | largura | altura |
+      | 1366    | 641    |
+      | 360     | 600    |
+
+  Cenário: com o celular deitado, a página rola até o botão de remarcar
+    Dado que a tela tem 932 por 430
+    E que Ana pediu o horário de 10h de hoje
+    Quando Ana abre o link
+    Então rolando até o fim ela alcança o de remarcar
+
   Cenário: depois do último horário, o primeiro dia já é amanhã
     Dado que hoje é terça, 10/3, às 19h
     Quando Bruno abre o link
