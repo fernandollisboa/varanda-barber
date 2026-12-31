@@ -3,8 +3,8 @@
  "short_name": "Varanda",
  "start_url": "./",
  "display": "standalone",
- "background_color": "#0c4a2d",
- "theme_color": "#0c4a2d",
+ "background_color": "#0a1610",
+ "theme_color": "#0a1610",
  "icons": [
   {
    "src": "icone-192.png",

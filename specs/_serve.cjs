@@ -3,7 +3,7 @@
 // sem ele (os testes), o playwright intercepta o banco falso
 const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..');
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp' };
 const DB_FALSO = 'https://fake-db.firebaseio.com';
 const lerCorpo = async q => { let t = ''; for await (const c of q) t += c; return t; };
 

@@ -311,6 +311,7 @@
   const q = new URLSearchParams(location.search);
   const ehBarbeiro = q.has('admin') || q.has('barbeiro'); // ?barbeiro é o nome antigo
   const alvoZap = q.get('pedido') || '', criando = q.has('criar');
+  document.body.classList.toggle('agenda', ehBarbeiro);
 
   document.body.addEventListener('click', e => {
     const b = /** @type {HTMLElement} */ (e.target).closest('button');
