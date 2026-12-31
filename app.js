@@ -129,7 +129,7 @@
       if (meuMesmo && !p.ok && v.dia >= semana) continue;
       const g = guarda();
       g.contar = (g.contar || []).filter((/** @type {any} */ x) => valido(x) && !mesmo(x, v));
-      if (meuMesmo && p.ok && !cortes().some(x => mesmo(x, v))) g.cortes = [...cortes(), { dia: v.dia, hora: v.hora, tel: v.tel }];
+      if (meuMesmo && p.ok && acabou(v) && !cortes().some(x => mesmo(x, v))) g.cortes = [...cortes(), { dia: v.dia, hora: v.hora, tel: v.tel }];
       grava(g);
     }
     if (aba === 'fidelidade') pinta();
@@ -316,7 +316,7 @@
     if (remarcando && meu && velho && !ehNovo(velho)) g.soltar.push({ ...velho, em: velho.dia === meu.dia && velho.hora === meu.hora ? meu.p.em : 0 });
     grava(g);
     meu = { dia: d, hora: h, p: agenda[d]?.[h] || { nome, tel, em: 0, ...clean({ [h]: await r.json().catch(() => null) })[h] } };
-    remarcando = false; hora = '';
+    remarcando = semVer = false; hora = '';
     fechaGaveta(true);
     pinta(true); // já mostra o pedido: com internet lenta, os horários ficavam na tela e dava pra marcar de novo
     await cliente(false);
