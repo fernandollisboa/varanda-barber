@@ -1,1 +1,1 @@
-National Park (fonts/NationalPark-Regular.woff2 e fonts/NationalPark-Bold.woff2, só com as letras do português): Copyright 2025 The National Park Project Authors (https://github.com/benhoepner/National-Park). SIL Open Font License 1.1 (https://openfontlicense.org), não MIT.
+Barlow Condensed (fonts/BarlowCondensed-Medium.woff2 e fonts/BarlowCondensed-Bold.woff2, só com as letras do português): Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow). SIL Open Font License 1.1 (https://openfontlicense.org), não MIT.
