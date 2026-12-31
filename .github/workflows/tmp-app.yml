@@ -3,29 +3,18 @@ on:
   push: { branches: [layouts] }
 permissions: { contents: write }
 jobs:
-  fonte:
+  fotos:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { ref: letra-nome, path: pr }
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with: { node-version: 24 }
+      - run: cd pr && npm ci --no-audit --no-fund
+      - run: node layouts/ferramentas/cara.cjs pr
       - run: |
-          python3 -m pip install -q --user --break-system-packages fonttools brotli
-          python3 - <<'P'
-          from fontTools.ttLib import TTFont
-          from fontTools import subset
-          f = TTFont('layouts/fontes/PathwayGothicOne-Regular.ttf')
-          o = subset.Options(); o.layout_features = ['kern']; o.hinting = False; o.name_IDs = ['*']; o.flavor = 'woff2'
-          s = subset.Subsetter(o); s.populate(text='VARANDA BARBER Varanda Barber'); s.subset(f)
-          # o nome Pathway é reservado na licença: a versão recortada usa outro
-          for n in list(f['name'].names):
-              if n.nameID in (1, 16): n.string = 'Nome Varanda'
-              elif n.nameID == 4: n.string = 'Nome Varanda Regular'
-              elif n.nameID == 6: n.string = 'NomeVaranda-Regular'
-              elif n.nameID == 3: n.string = 'NomeVaranda-1'
-              elif n.nameID in (7, 18, 20, 21): f['name'].names.remove(n)
-          f.flavor = 'woff2'; f.save('layouts/fontes/NomeVaranda.woff2')
-          g = TTFont('layouts/fontes/NomeVaranda.woff2'); print(sorted(map(chr, g.getBestCmap())), [(n.nameID, str(n)[:60]) for n in g['name'].names], 'GPOS' in g, 'kern' in g)
-          P
-          rm layouts/fontes/PathwayGothicOne-Regular.ttf; ls -la layouts/fontes/NomeVaranda.woff2
-          git config user.name 'github-actions[bot]'; git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -A layouts && git commit -qm 'Letra do nome recortada' && git pull -q --rebase && git push
+          rm -rf pr; git config user.name 'github-actions[bot]'; git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add layouts/fotos && git commit -qm 'fotos' || exit 0
+          git pull -q --rebase && git push
