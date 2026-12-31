@@ -164,6 +164,45 @@ Funcionalidade: Agendar corte na Varanda
     E Ana volta pro app
     Então aparece "hoje, qua 11/3"
 
+  Cenário: o topo rola junto e a barra de baixo fica
+    Quando Bruno abre o link
+    E Bruno rola até o fim
+    Então o topo saiu da tela e a barra continua
+    E dá pra tocar no último horário
+
+  Cenário: o corte confirmado entra na fidelidade depois do horário
+    Quando Ana marca o horário de 10h de hoje
+    E o Luique confirma o pedido das 10h de hoje
+    E Ana abre a parte "Fidelidade"
+    Então a fidelidade de Ana tem 0 cortes
+    Quando são 15h
+    E Ana volta pro app
+    Então a fidelidade de Ana tem 1 corte
+
+  Cenário: pedido que o barbeiro não confirmou não entra na fidelidade
+    Quando Ana marca o horário de 10h de hoje
+    E são 15h
+    E Ana volta pro app
+    E Ana abre a parte "Fidelidade"
+    Então a fidelidade de Ana tem 0 cortes
+
+  Cenário: marcar de novo com o app aberto não perde o corte de antes
+    Quando Ana marca o horário de 10h de hoje
+    E o Luique confirma o pedido das 10h de hoje
+    E são 15h
+    E Ana volta pro app
+    E Ana escolhe 17h e confirma
+    E Ana abre a parte "Fidelidade"
+    Então a fidelidade de Ana tem 1 corte
+
+  Cenário: a barbearia mostra a varanda e volta pro horário
+    Quando Bruno abre o link
+    E Bruno abre a parte "Barbearia"
+    Então aparece "Segunda a sábado, das 9h às 19h"
+    E a foto da varanda abriu
+    Quando Bruno abre a parte "Marcar"
+    Então já dá pra escolher o dia
+
   Esquema do Cenário: em tela baixa, os botões do pedido continuam ao alcance
     Dado que a tela tem <largura> por <altura>
     E que Ana pediu o horário de 10h de hoje

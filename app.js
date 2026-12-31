@@ -5,6 +5,7 @@
   const DB = 'https://varanda-417d1-default-rtdb.firebaseio.com';
   const BARBEIRO = 'Luique'; // o barbeiro, o único admin
   const ZAP = '557996491143'; // o zap do barbeiro, com DDI, só dígitos
+  const INSTA = 'https://www.instagram.com/varanda.barber/';
   // de 30 em 30 minutos, das 9:00 às 18:30 (o último corte acaba 19h). a chave no banco é h + hhmm: h0930
   const HORAS = Array.from({ length: 20 }, (_, i) => 'h' + String(9 + Math.floor(i / 2)).padStart(2, '0') + (i % 2 ? '30' : '00'));
   const MANHA = HORAS.filter(h => h < 'h1300'), TARDE = HORAS.filter(h => h >= 'h1300');
@@ -31,7 +32,7 @@
     return r;
   };
 
-  // o aparelho: { nome?, tel?, meus: [{ dia, hora }] }
+  // o aparelho: { nome?, tel?, meus: [{ dia, hora, tel }], cortes: [{ dia, hora }] já feitos, contar: os que passaram e falta conferir }
   const guarda = () => { try { return JSON.parse(localStorage.getItem('varanda') || '{}') || {}; } catch { return {}; } };
   const grava = (/** @type {any} */ v) => { try { localStorage.setItem('varanda', JSON.stringify(v)); } catch {} };
 
@@ -74,6 +75,7 @@
   const $ = (/** @type {string} */ id) => /** @type {HTMLInputElement} */ (document.getElementById(id));
   let dia = '', hora = '', aviso = '', remarcando = false, tocouDia = false, semVer = false;
   /** o que a gaveta aberta vai marcar: a tela atrás pode mudar, isto não */ let escolha = { dia: '', hora: '', enviados: [''] };
+  let aba = 'marcar'; // a parte do app na tela: marcar, fidelidade ou barbearia
   let vez = 0; // só a última leitura do pedido desenha a tela
   let volta = 0, pintouEm = ''; // a última volta pro app, e o dia em que a tela foi desenhada (hoje e amanhã mudam)
   /** @type {{ dia: string, hora: string, p: Pedido } | null} */ let meu = null;
@@ -85,14 +87,42 @@
   const vagas = (/** @type {string} */ d, hs = HORAS) => hs.filter(h => livre(d, h)).length;
   const nVagas = (/** @type {number} */ n) => (n === 0 ? 'lotado' : n === 1 ? '1 livre' : n + ' livres');
 
+  /** o corte já terminou */
+  const acabou = (/** @type {{ dia: string, hora: string }} */ v) => { const hoje = iso(new Date()); return v.dia < hoje || (v.dia === hoje && minutos(v.hora) + 30 <= agoraMin()); };
   /** o pedido em aberto deste aparelho, se ainda vale: de hoje em diante, e se for hoje, a hora não passou */
   async function meuPedido() {
-    const ultimo = (guarda().meus || []).slice(-1)[0], agora = new Date(), hoje = iso(agora);
-    if (!ultimo || !ehDia(ultimo.dia) || !ehHora(ultimo.hora) || ultimo.dia < hoje) return null;
-    if (ultimo.dia === hoje && minutos(ultimo.hora) + 30 <= agoraMin()) return null;
+    const ultimo = (guarda().meus || []).slice(-1)[0];
+    if (!ultimo || !ehDia(ultimo.dia) || !ehHora(ultimo.hora) || acabou(ultimo)) return null;
     const p = (await lePedidos(ultimo.dia))[ultimo.hora];
     if (p && ultimo.tel && p.tel !== ultimo.tel) return null; // o meu saiu e outra pessoa pegou a hora
     return p ? { dia: ultimo.dia, hora: ultimo.hora, p } : null;
+  }
+
+  // ---------- fidelidade: os cortes deste aparelho. conta o pedido que o barbeiro confirmou e cuja hora passou
+  const valido = (/** @type {any} */ v) => !!v && ehDia(v.dia) && ehHora(v.hora);
+  const mesmo = (/** @type {any} */ a, /** @type {any} */ b) => a.dia === b.dia && a.hora === b.hora;
+  const cortes = () => /** @type {{ dia: string, hora: string }[]} */ ((guarda().cortes || []).filter(valido));
+  /** o pedido que já passou sai de meus e entra na fila de conferir, antes que um pedido novo tome o lugar dele */
+  const guardaPassado = () => {
+    const g = guarda(), u = (g.meus || []).slice(-1)[0];
+    if (!valido(u) || !acabou(u)) return;
+    g.contar = [...(g.contar || []).filter((/** @type {any} */ v) => valido(v) && !mesmo(v, u)), u]; g.meus = [];
+    grava(g);
+  };
+  async function contaCortes() {
+    guardaPassado();
+    const d = new Date(); d.setDate(d.getDate() - 7); const semana = iso(d); // o barbeiro ainda pode confirmar atrasado
+    for (const v of guarda().contar || []) {
+      const p = valido(v) ? await lePedidos(v.dia).then(ps => ps[v.hora] || null, () => undefined) : null;
+      if (p === undefined) continue; // sem internet: fica pra próxima visita
+      const meuMesmo = p && (!v.tel || p.tel === v.tel);
+      if (meuMesmo && !p.ok && v.dia >= semana) continue;
+      const g = guarda();
+      g.contar = (g.contar || []).filter((/** @type {any} */ x) => valido(x) && !mesmo(x, v));
+      if (meuMesmo && p.ok && !cortes().some(x => mesmo(x, v))) g.cortes = [...cortes(), { dia: v.dia, hora: v.hora }];
+      grava(g);
+    }
+    if (aba === 'fidelidade') pinta();
   }
 
   async function cliente() {
@@ -102,7 +132,7 @@
     if (li !== undefined) meu = li;
     semVer = li === undefined && !meu;
     if (!meu) remarcando = false;
-    if (semVer || (meu && !remarcando)) return pinta(true);
+    if (semVer || (meu && !remarcando)) return pinta(aba === 'marcar');
     await abreAgenda();
   }
 
@@ -112,7 +142,7 @@
     if (!dias.includes(dia)) dia = dias[0];
     hora = ''; tocouDia = false;
     for (const d of dias) delete agenda[d];
-    pinta(true);
+    pinta(aba === 'marcar');
     const lendo = dias.map(leDia);
     await lendo[dias.indexOf(dia)];
     pinta();
@@ -126,6 +156,7 @@
   /** o app ficou aberto e a pessoa voltou: as horas andaram e alguém pode ter marcado */
   async function volteiPraTela() {
     if (!$modal.hidden) return;
+    contaCortes();
     if (semVer) return cliente();
     if (meu && !remarcando) return confereMeu();
     const dias = proximosDias(true);
@@ -182,18 +213,39 @@
       )}">${ic('zap')} ${m.p.ok ? 'Falar com' : 'Avisar'} o ${BARBEIRO} no WhatsApp</a>
       <button class="link" id="remarca">Remarcar</button></div></div>`;
 
+  const telaFidelidade = () => {
+    const cs = cortes().sort((a, b) => (a.dia + a.hora < b.dia + b.hora ? 1 : -1)), n = cs.length, nome = guarda().nome || '';
+    return `<h1>Fidelidade</h1>
+      <section class="passe fiel"><div class="cima"><span class="marca" aria-hidden="true"></span><span class="nome">${esc(nome) || 'Seu cartão'}</span><b class="quando">${n}</b>${n === 1 ? 'corte' : 'cortes'} na Varanda</div></section>
+      <p class="nota">Cada corte que o ${BARBEIRO} confirma entra aqui depois do horário. Fica guardado neste celular.</p>
+      <div class="resto">${n ? `<ul class="cortes">${cs.map(c => `<li>Corte com o ${BARBEIRO}<span>${rotulo(c.dia)}/${c.dia.slice(0, 4)}</span></li>`).join('')}</ul>` : ''}</div>`;
+  };
+
+  const telaBarbearia = () => `<h1>Barbearia</h1>
+      <img class="lugar" src="varanda-toda.webp" width="739" height="925" alt="A varanda onde fica a barbearia, com a cadeira, os espelhos e as plantas">
+      <dl class="info"><dt>Quem corta</dt><dd>${BARBEIRO}</dd><dt>Aberta</dt><dd>Segunda a sábado, das 9h às 19h</dd></dl>
+      <div class="acoes resto"><a class="botao principal" target="_blank" rel="noopener" href="https://wa.me/${ZAP}">${ic('zap')} Falar com o ${BARBEIRO}</a>
+      <a class="botao claro" target="_blank" rel="noopener" href="${INSTA}">Ver mais no Instagram</a></div>`;
+
+  /** @type {Record<string, () => string>} */
+  const TELAS = { fidelidade: telaFidelidade, barbearia: telaBarbearia, marcar: () => (semVer ? telaSemVer() : meu && !remarcando ? telaPedido(meu) : telaMarcar()) };
+  const $barra = /** @type {HTMLElement} */ (document.getElementById('barra'));
+
   /** desenha a tela; entra = tela nova (anima e começa do topo), senão guarda a rolagem e o foco */
   function pinta(entra = false) {
     pintouEm = iso(new Date());
-    const rola = $app.querySelector('.painel')?.scrollTop || 0, lado = $app.querySelector('.dias')?.scrollLeft || 0;
+    const rola = scrollY, lado = $app.querySelector('.dias')?.scrollLeft || 0;
     const f = /** @type {HTMLElement} */ (document.activeElement), chave = f?.id ? '#' + f.id : ['dia', 'hora'].filter(k => f?.dataset?.[k]).map(k => `[data-${k}="${f.dataset[k]}"]`)[0];
-    $app.innerHTML = `<div class="tela${entra ? ' entra' : ''}">${semVer ? telaSemVer() : meu && !remarcando ? telaPedido(meu) : telaMarcar()}</div>`;
-    if (!entra) { const p = $app.querySelector('.painel'), l = $app.querySelector('.dias'); if (p) p.scrollTop = rola; if (l) l.scrollLeft = lado; }
+    $app.innerHTML = `<div class="tela${entra ? ' entra' : ''}">${TELAS[aba]()}</div>`;
+    for (const b of $barra.querySelectorAll('button')) { const nesta = b.dataset.aba === aba; if (nesta) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }
+    /** @type {HTMLElement} */ ($barra.querySelector('[data-aba=marcar] span')).textContent = meu && !remarcando ? 'Meu horário' : 'Marcar';
+    if (!entra) { const l = $app.querySelector('.dias'); if (l) l.scrollLeft = lado; }
+    if (scrollY !== (entra ? 0 : rola)) scrollTo(0, entra ? 0 : rola);
     if (chave) /** @type {HTMLElement | null} */ (document.querySelector(chave))?.focus({ preventScroll: true });
   }
 
   // a gaveta de confirmar: nome e zap, que o aparelho lembra. aberta, o resto da página fica fora do alcance
-  const fundo = (/** @type {boolean} */ parado) => { for (const e of [document.querySelector('header'), $app]) e?.toggleAttribute('inert', parado); };
+  const fundo = (/** @type {boolean} */ parado) => { for (const e of [document.querySelector('header'), $app, $barra]) e?.toggleAttribute('inert', parado); };
   function abreGaveta() {
     const g = guarda();
     escolha = { dia, hora, enviados: [] };
@@ -235,6 +287,7 @@
       const p = agenda[d]?.[h];
       if (!p || !enviados.includes(p.nome + p.tel)) return perdeu('Esse horário acabou de sair, escolhe outro');
     }
+    if (!remarcando) guardaPassado(); // o corte de antes, com o app aberto desde então, ainda conta
     // o pedido novo fica guardado antes de tudo; o horário velho só sai depois
     const g = guarda(), velho = (g.meus || []).slice(-1)[0], ehNovo = (/** @type {any} */ v) => v.dia === d && v.hora === h;
     g.meus = [{ dia: d, hora: h, tel }];
@@ -308,10 +361,10 @@
     const linhas = dias.flatMap((d, i) => Object.keys(todos[i]).sort().map(h => [h, todos[i][h]]).map(([h, p]) => `<div class="pedido ${p.ok ? 'ok' : 'espera'}${alvoZap === d + '/' + h ? ' alvo' : ''}">
       <span>${rotulo(d)} ${hhDe(h)} · ${esc(p.nome)}${p.tel ? `<br><a class="tel" href="https://wa.me/55${p.tel}" target="_blank" rel="noopener">${ic('zap')} ${telBonito(p.tel)}</a>` : ''}</span>
       ${p.ok ? `<span class="status ok">${ic('ok')} aceito</span>` : `<button data-aceita="${d}/${h}">${ic('ok')} aceitar</button>`}</div>`));
-    const rola = $app.querySelector('.painel')?.scrollTop || 0;
+    const rola = scrollY;
     $app.innerHTML = `<div class="tela"><h1>Agenda do ${BARBEIRO}</h1><section class="painel">${linhas.join('') || '<p class="vazio">nenhum pedido ainda</p>'}
       <p class="erro" id="erro" role="alert"></p></section></div>`;
-    /** @type {HTMLElement} */ ($app.querySelector('.painel')).scrollTop = rola; // aceitou um, continua onde tava
+    scrollTo(0, rola); // aceitou um, continua onde tava
   }
 
   async function aceita(/** @type {string} */ alvo) {
@@ -335,7 +388,8 @@
     if (b.id === 'entra') return entra();
     if (b.id === 'criaSenha') return criaSenha();
     if (b.id === 'denovo') return ehBarbeiro ? barbeiro() : cliente();
-    if (b.dataset.dia) { dia = b.dataset.dia; hora = ''; aviso = ''; tocouDia = true; pinta(); leDia(dia).then(confere); }
+    if (b.dataset.aba) { const nova = b.dataset.aba !== aba; aba = b.dataset.aba; pinta(nova); if (!nova) scrollTo({ top: 0, behavior: 'smooth' }); }
+    else if (b.dataset.dia) { dia = b.dataset.dia; hora = ''; aviso = ''; tocouDia = true; pinta(); leDia(dia).then(confere); }
     else if (b.dataset.hora) { if (passou(dia, b.dataset.hora)) return perdeu('Esse horário já passou, escolhe outro'); hora = b.dataset.hora; aviso = ''; pinta(); }
     else if (b.id === 'marcar') abreGaveta();
     else if (b.id === 'fecha') fechaGaveta();
@@ -350,6 +404,8 @@
   document.addEventListener('keydown', e => { if (e.key === 'Escape') fechaGaveta(); });
 
   if (!ehBarbeiro) {
+    $barra.hidden = false;
+    contaCortes();
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') volteiPraTela(); });
     soltaVelhos();
   }

@@ -98,12 +98,32 @@ Então('ela vê só o pedido, com o botão de remarcar', async ({ mundo }) => {
   await expect(mundo.p.locator('#modal')).toBeHidden();
 });
 Dado('que a tela tem {int} por {int}', ({ mundo }, width, height) => { mundo.tela = { width, height }; });
-Então('o botão do WhatsApp aparece sem rolar', ({ mundo }) => expect(mundo.p.getByRole('link', { name: 'Avisar o Luique no WhatsApp' })).toBeInViewport({ ratio: 1 }));
+// à vista de verdade: inteiro na tela e sem nada por cima (a barra de baixo, por exemplo)
+const aoAlcance = async (/** @type {any} */ el) => {
+  await expect(el).toBeInViewport({ ratio: 1 });
+  await expect.poll(() => el.evaluate((/** @type {Element} */ e) => { const r = e.getBoundingClientRect(); return [r.top + 3, r.bottom - 3].every(y => e.contains(document.elementFromPoint(r.left + r.width / 2, y))); })).toBe(true);
+};
 // com a roda do mouse, que só rola o que a pessoa também consegue rolar
-Então('rolando até o fim ela alcança o de remarcar', async ({ mundo }) => {
-  await mundo.p.locator('.quando').hover(); await mundo.p.mouse.wheel(0, 3000);
-  await expect(mundo.p.getByRole('button', { name: 'remarcar' })).toBeInViewport({ ratio: 1 });
+const rolaTudo = async (/** @type {any} */ p) => { await p.locator('main').hover({ position: { x: 60, y: 40 } }); await p.mouse.wheel(0, 4000); await p.waitForTimeout(150); };
+Então('o botão do WhatsApp aparece sem rolar', ({ mundo }) => aoAlcance(mundo.p.getByRole('link', { name: 'Avisar o Luique no WhatsApp' })));
+Então('rolando até o fim ela alcança o de remarcar', async ({ mundo }) => { await rolaTudo(mundo.p); await aoAlcance(mundo.p.getByRole('button', { name: 'remarcar' })); });
+Quando('{word} rola até o fim', ({ mundo }, _quem) => rolaTudo(mundo.p));
+Então('o topo saiu da tela e a barra continua', async ({ mundo }) => {
+  await expect(mundo.p.locator('header b')).not.toBeInViewport();
+  await aoAlcance(mundo.p.getByRole('button', { name: 'Barbearia' }));
 });
+Então('dá pra tocar no último horário', ({ mundo }) => aoAlcance(mundo.p.getByRole('button', { name: '18:30', exact: true })));
+Quando('{word} abre a parte {string}', ({ mundo }, _quem, parte) => mundo.p.locator('#barra').getByRole('button', { name: parte }).click());
+Então('a fidelidade de {word} tem {int} corte(s)', async ({ mundo }, quem, n) => {
+  await expect(mundo.p.locator('.fiel')).toContainText(quem);
+  await expect(mundo.p.locator('.fiel .quando')).toHaveText(String(n));
+  await expect(mundo.p.locator('.cortes li')).toHaveCount(n);
+});
+Quando('são {int}h', ({ mundo }, h) => mundo.p.context().clock.setSystemTime(Date.parse(`${HOJE}T${h}:00:00-03:00`)));
+Quando('{word} escolhe {int}h e confirma', async ({ mundo }, _quem, h) => {
+  await escolhe(mundo.p, h); await expect(mundo.p.locator('#meu')).toContainText(`${h}:00`);
+});
+Então('a foto da varanda abriu', ({ mundo }) => expect.poll(() => mundo.p.locator('.lugar').evaluate((/** @type {HTMLImageElement} */ i) => i.naturalWidth)).toBeGreaterThan(0));
 Quando('{word} remarca pro horário de {int}h de hoje', async ({ mundo }, quem, h) => {
   const p = await mundo.abre(quem);
   await p.getByRole('button', { name: 'remarcar' }).click();
