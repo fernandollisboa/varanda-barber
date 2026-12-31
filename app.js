@@ -112,13 +112,14 @@
   };
   /** o relógio do celular tava adiantado e um pedido que ainda vai acontecer foi parar na fidelidade: volta a valer */
   const devolveFuturo = () => {
-    const g = guarda(), ainda = (/** @type {any} */ v) => valido(v) && !acabou(v), u = [...(g.cortes || []), ...(g.contar || [])].filter(ainda).slice(-1)[0];
-    if (!u || (g.meus || []).length) return;
-    g.meus = [u]; g.contar = (g.contar || []).filter((/** @type {any} */ v) => !ainda(v)); g.cortes = (g.cortes || []).filter((/** @type {any} */ v) => !ainda(v));
+    const g = guarda(), u = [...(g.cortes || []), ...(g.contar || [])].filter((/** @type {any} */ v) => valido(v) && v.tel && !acabou(v)).slice(-1)[0], outro = (/** @type {any} */ v) => valido(v) && !mesmo(v, u);
+    if (!u || (g.meus || []).length) return false;
+    g.meus = [u]; g.contar = (g.contar || []).filter(outro); g.cortes = (g.cortes || []).filter(outro);
     grava(g);
+    return true;
   };
   async function contaCortes() {
-    devolveFuturo();
+    if (devolveFuturo() && leuMeu) { leuMeu = false; pintaHoras(); cliente(); } // com o app já aberto, os horários saem da tela até o pedido ser lido
     guardaPassado();
     const d = new Date(); d.setDate(d.getDate() - 7); const semana = iso(d); // o barbeiro ainda pode confirmar atrasado
     for (const v of guarda().contar || []) {
@@ -137,12 +138,13 @@
   /** entra: se a tela chega de lado; quem já desenhou o pedido antes de ler não repete */
   async function cliente(entra = true) {
     // sem internet não dá pra dizer que o pedido sumiu: fica o último que a tela sabia, ou o aviso de que não deu pra ver
-    const minha = ++vez, li = await meuPedido().catch(() => undefined);
+    const minha = ++vez, antes = JSON.stringify(meu), li = await meuPedido().catch(() => undefined);
     if (minha !== vez) return;
     leuMeu = true;
     if (li !== undefined) meu = li;
     semVer = li === undefined && !meu;
     if (!meu) remarcando = false;
+    if (!entra && meu && JSON.stringify(meu) === antes) return; // já tá na tela: não redesenha debaixo do dedo
     if (semVer || (meu && !remarcando)) return pinta(entra && aba === 'marcar');
     await abreAgenda();
   }
