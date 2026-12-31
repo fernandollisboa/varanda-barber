@@ -80,8 +80,8 @@ h2 span { font-weight: 400; font-size: 16px; color: var(--apagado); }
 /* o pedido em aberto: um passe, com o picote em cima do status */
 .passe { position: relative; margin: 6px 20px 0; border-radius: 28px; overflow: hidden; background: linear-gradient(160deg, #eff3f1, #cfd8d4); color: #10231a; }
 .passe .cima { padding: 22px 22px 18px; overflow-wrap: anywhere; }
-.passe .marca { position: absolute; right: 16px; top: 18px; height: 132px; background: linear-gradient(112deg, #17392d 0, #2d5c49 30%, #8fb9a5 47%, #23493a 58%, #12312a 100%); }
-.quando { display: block; margin: 10px 0 14px; font-size: 88px; line-height: .9; letter-spacing: -1px; }
+.passe .marca { position: absolute; right: 16px; top: 18px; height: min(132px, 33vw); background: linear-gradient(112deg, #17392d 0, #2d5c49 30%, #8fb9a5 47%, #23493a 58%, #12312a 100%); }
+.quando { display: block; margin: 10px 0 14px; font-size: min(88px, 22.5vw); line-height: .9; letter-spacing: -1px; }
 .passe .status { position: relative; margin: 0; padding: 15px 22px 17px; border-top: 3px dotted #1c463780; font-size: 18px; }
 .passe .status::before { content: ''; display: inline-block; width: 12px; height: 12px; margin-right: 9px; border-radius: 50%; background: var(--espera); }
 /* confirmado acende a faixa inteira: é a notícia que a pessoa veio ver */
