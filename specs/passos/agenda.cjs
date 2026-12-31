@@ -48,6 +48,7 @@ const escolhe = async (p, h, { nome = '', tel = '79999991234' } = {}) => {
 };
 Dado('que {word} já marcou antes neste celular', ({ mundo }, quem) => { mundo.quemJa = quem; });
 
+Dado('que {word} pediu 10h do último dia que aparece', ({ mundo }, quem) => mundo.banco.pede('2026-03-17', hora(10), quem));
 Quando('{word} marca o horário de {int}h de hoje', async ({ mundo }, quem, h) => {
   const p = await mundo.abre(quem);
   await escolhe(p, h, { nome: quem, tel: '(79) 99999-1234' });

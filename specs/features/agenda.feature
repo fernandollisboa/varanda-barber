@@ -188,6 +188,12 @@ Funcionalidade: Agendar corte na Varanda
     Quando Bruno abre o link
     Então o primeiro dia é "qua 11/3"
 
+  Cenário: depois do último horário, o barbeiro vê o pedido do último dia que o cliente alcança
+    Dado que hoje é terça, 10/3, às 19h
+    E que Caio pediu 10h do último dia que aparece
+    Quando o barbeiro abre a agenda
+    Então ele vê a agenda com o pedido de Caio pra aceitar
+
   Cenário: sem internet, a agenda não finge que está vazia
     Dado que o celular está sem internet
     Quando o barbeiro abre a agenda
