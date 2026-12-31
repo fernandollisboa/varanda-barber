@@ -200,7 +200,7 @@ Funcionalidade: Agendar corte na Varanda
     E Bruno abre a parte "Barbearia"
     Então aparece "Segunda a sábado, das 9h às 19h"
     E a foto da varanda abriu
-    Quando Bruno abre a parte "Marcar"
+    Quando Bruno abre a parte "Horários"
     Então já dá pra escolher o dia
 
   Esquema do Cenário: em tela baixa, os botões do pedido continuam ao alcance

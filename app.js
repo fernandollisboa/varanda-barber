@@ -239,7 +239,7 @@
     const f = /** @type {HTMLElement} */ (document.activeElement), chave = f?.id ? '#' + f.id : ['dia', 'hora'].filter(k => f?.dataset?.[k]).map(k => `[data-${k}="${f.dataset[k]}"]`)[0];
     $app.innerHTML = `<div class="tela${entra ? ' entra' : ''}">${TELAS[aba]()}</div>`;
     for (const b of $barra.querySelectorAll('button')) { const nesta = b.dataset.aba === aba; if (nesta) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }
-    /** @type {HTMLElement} */ ($barra.querySelector('[data-aba=marcar] span')).textContent = meu && !remarcando ? 'Meu horário' : 'Marcar';
+    /** @type {HTMLElement} */ ($barra.querySelector('[data-aba=marcar] span')).textContent = meu && !remarcando ? 'Meu horário' : 'Horários';
     if (!entra) { const l = $app.querySelector('.dias'); if (l) l.scrollLeft = lado; }
     if (scrollY !== (entra ? 0 : rola)) scrollTo(0, entra ? 0 : rola);
     if (chave) /** @type {HTMLElement | null} */ (document.querySelector(chave))?.focus({ preventScroll: true });
