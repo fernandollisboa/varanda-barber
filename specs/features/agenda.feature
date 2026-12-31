@@ -155,7 +155,8 @@ Funcionalidade: Agendar corte na Varanda
     Exemplos:
       | largura | altura |
       | 1366    | 641    |
-      | 360     | 600    |
+      | 1366    | 561    |
+      | 360     | 561    |
 
   Cenário: com o celular deitado, a página rola até o botão de remarcar
     Dado que a tela tem 932 por 430

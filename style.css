@@ -53,7 +53,7 @@ h1 { margin: 16px 20px 12px; font-size: min(28px, 7.4vw); font-weight: 400; line
 .dias [aria-pressed="true"] { font-weight: 700; background: #0a1610; box-shadow: 0 0 0 3px #e9fff2, 0 0 18px 3px #8df0b566; }
 .dias [aria-pressed="true"] i { color: #fff; }
 
-.painel { flex: 1; min-height: 0; overflow-y: auto; background: var(--painel); border-radius: 24px 24px 0 0; padding: 20px 20px 116px; }
+.painel { flex: 1; min-height: 0; overflow-y: auto; background: var(--painel); border-radius: 24px 24px 0 0; padding: 20px 20px calc(116px + var(--embaixo)); }
 .painel p { margin: 0 0 12px; }
 h2 { margin: 0 0 11px; font-size: 18px; font-weight: 400; display: flex; align-items: baseline; justify-content: space-between; }
 h2 span { font-weight: 400; font-size: 16px; color: var(--apagado); }
@@ -80,7 +80,7 @@ h2 span { font-weight: 400; font-size: 16px; color: var(--apagado); }
 .escolhida .principal { width: auto; min-height: 54px; padding: 0 24px; border-radius: 15px; font-size: 19px; }
 
 /* a tela do pedido também rola: em tela baixa, os botões não podem sumir embaixo */
-#meu { flex: 1; min-height: 0; overflow-y: auto; }
+#meu { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: var(--embaixo); }
 /* o pedido em aberto: um passe, com o picote em cima do status */
 .passe { position: relative; margin: 6px 20px 0; border-radius: 28px; overflow: hidden; background: linear-gradient(160deg, #eff3f1, #cfd8d4); color: #10231a; }
 .passe .cima { padding: 22px 22px 18px; overflow-wrap: anywhere; }
