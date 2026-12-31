@@ -5,7 +5,7 @@ const pw = require(R + '/node_modules/@playwright/test'), servir = require(R + '
 const out = 'layouts/fotos/cara/', cor = c => `data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='780' height='582'><rect width='780' height='582' fill='${c}'/></svg>`, caixas = {}; fs.mkdirSync(out, { recursive: true }); const log = [];
 (async () => {
   const b = await pw.chromium.launch({ channel: 'chrome' });
-  await Promise.all([['celular', 390, 844, 2], ['pequeno', 360, 640, 2], ['deitado', 844, 390, 1], ['computador', 1280, 800, 1]].map(async ([n, w, h, d]) => {
+  await Promise.all([['celular', 390, 844, 2], ['pequeno', 360, 640, 2], ['deitado', 844, 390, 1], ['computador', 1280, 860, 1], ['notebook', 1366, 641, 1]].map(async ([n, w, h, d]) => {
     const banco = new Banco(); banco.senhas.add('navalha77');
     for (const [dia, hs] of [['2026-12-29', 'h1030 h1100 h1230 h1300 h1500 h1700'], ['2026-12-30', 'h0900 h1400'], ['2027-01-02', 'h0900 h0930 h1000 h1030 h1100 h1130 h1200 h1230 h1300 h1330 h1400 h1430 h1500 h1530 h1600 h1630 h1700 h1730 h1800 h1830']]) for (const x of hs.split(' ')) banco.pede(dia, x, ['Bruno', 'Rafa', 'Duda', 'Caio'][x.charCodeAt(2) % 4]);
     const { srv, porta } = await servir({ banco }), c = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: d, timezoneId: 'America/Bahia', serviceWorkers: 'block' });
