@@ -147,7 +147,7 @@
     const botaoDia = (/** @type {string} */ d) => `<button data-dia="${d}" aria-pressed="${d === dia}" aria-label="${porExtenso(d)}${agenda[d] ? ', ' + nVagas(vagas(d)) : ''}"><small>${apelido(d) === 'hoje' ? 'hoje' : rotulo(d).slice(0, 3)}</small>${+d.slice(8)}<i>${agenda[d] ? nVagas(vagas(d)) : '&nbsp;'}</i></button>`;
     const turno = (/** @type {string} */ nome, /** @type {string[]} */ hs) => `<h2>${nome}<span>${!leu ? '' : hs.every(h => passou(dia, h)) ? 'já passou' : nVagas(vagas(dia, hs))}</span></h2>
       <div class="horas${leu ? '' : ' lendo'}">${hs.map(h => `<button data-hora="${h}" aria-pressed="${h === hora}"${livre(dia, h) ? '' : ' disabled'}>${hhDe(h)}</button>`).join('')}</div>`;
-    return `<h1>${remarcando ? 'Pra quando?' : 'Que dia é bom?'}</h1>
+    return `<h1>${remarcando ? 'Remarcar horário' : 'Marcar horário'}</h1>
       <div class="dias">${proximosDias(true).map(botaoDia).join('')}</div>
       <div class="painel"><p class="erro" id="aviso" role="status" tabindex="-1">${aviso}</p>${agenda[dia] === null
         ? '<p>Não deu pra ver os horários. Confere a internet.</p><button class="claro" id="denovo">Tentar de novo</button>'

@@ -63,7 +63,7 @@ Quando('{word} escolhe 10h de hoje', async ({ mundo }, quem) => {
   await p.getByRole('button', { name: 'Marcar', exact: true }).click();
 });
 Então('já dá pra escolher o dia', async ({ mundo }) => {
-  await expect(mundo.p.getByRole('heading', { name: 'Que dia é bom?' })).toBeVisible();
+  await expect(mundo.p.getByRole('heading', { name: 'Marcar horário' })).toBeVisible();
   await expect(mundo.p.getByRole('button', { name: 'ter 10/3' })).toBeEnabled();
 });
 Então('nome e zap já vêm preenchidos', async ({ mundo }) => {
