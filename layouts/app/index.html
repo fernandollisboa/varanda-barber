@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Varanda com barrinha</title>
+<meta name="claude:search" content="Protótipo clicável do app de marcar corte de uma barbearia, com barrinha embaixo (marcar, fidelidade, barbearia). Os botões de cima trocam a fonte do app inteiro, pra comparar seis. Horários e cortes inventados.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;display:flex;flex-direction:column;height:100dvh;background:#191c16;color:#f2efe2;color-scheme:dark;font:600 15px/1.2 system-ui,sans-serif}
+div{display:flex;align-items:center;gap:4px;overflow-x:auto;padding:6px 10px;scrollbar-width:none;flex:none}
+button{flex:none;height:44px;padding:0 13px;border:0;border-radius:10px;background:none;color:inherit;font:inherit;cursor:pointer}
+[aria-pressed=true]{background:#f2efe2;color:#191c16}
+button:focus-visible{outline:3px solid #ff8a5c}
+iframe{flex:1;width:100%;border:0;min-height:0}
+</style>
+</head>
+<body>
+<div role="group" aria-label="fonte do app" id="fontes"></div>
+<iframe id="tela" title="o app" src="tela.html"></iframe>
+<script>
+{
+  // teste: nada daqui chega no Luique
+  const F = [['parque', '1. A de hoje'], ['gabarito', '2. Gabarito'], ['barlow', '3. Barlow'], ['lilita', '4. Lilita'], ['alfa', '5. Alfa Slab'], ['canetao', '6. Canetão']], q = document.getElementById('fontes'), t = document.getElementById('tela');
+  let k = 'parque';
+  const manda = () => t.contentWindow.postMessage({ letra: k }, '*');
+  const pinta = () => { q.innerHTML = F.map(([c, n]) => `<button data-k="${c}" aria-pressed="${c === k}">${n}</button>`).join(''); };
+  q.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; k = b.dataset.k; const x = q.scrollLeft; pinta(); q.scrollLeft = x; manda(); });
+  t.addEventListener('load', manda); pinta();
+}
+</script>
+</body>
+</html>
