@@ -160,6 +160,18 @@ Quando('o celular fica aberto até as {int}h', async ({ mundo }, h) => {
   await mundo.p.context().clock.setSystemTime(Date.parse(`${HOJE}T${h}:00:00-03:00`));
 });
 Quando('{word} volta pro app', ({ mundo }, _quem) => mundo.p.evaluate(() => void document.dispatchEvent(new Event('visibilitychange'))));
+Quando('o Luique confirma o pedido das {int}h de hoje', ({ mundo }, h) => { mundo.banco.pedidos[HOJE][hora(h)].ok = true; });
+Quando('o pedido das {int}h de hoje sai e {word} pega a hora', ({ mundo }, h, quem) => { delete mundo.banco.pedidos[HOJE][hora(h)]; mundo.banco.pede(HOJE, hora(h), quem); });
+Quando('{word} marca o horário de 10h de amanhã', async ({ mundo }, quem) => {
+  const p = await mundo.abre(quem);
+  await p.getByRole('button', { name: 'qua 11/3' }).click();
+  await p.getByRole('button', { name: '10:00', exact: true }).click();
+  await p.getByRole('button', { name: 'Marcar', exact: true }).click();
+  await p.getByLabel('Seu nome').fill(quem); await p.getByLabel('Seu WhatsApp, com DDD').fill('79999991234');
+  await p.getByRole('button', { name: 'confirmar' }).click();
+  await expect(p.locator('#meu')).toContainText('amanhã, qua 11/3');
+});
+Quando('o celular fica aberto até a manhã seguinte', ({ mundo }) => mundo.p.context().clock.setSystemTime(Date.parse('2026-03-11T08:00:00-03:00')));
 Quando('{word} toca no horário de {int}h', ({ mundo }, _quem, h) => mundo.p.getByRole('button', { name: `${h}:00`, exact: true }).click());
 Quando('{word} remarca pro horário de 11h em duas abas', async ({ mundo }, quem) => {
   const a = await mundo.abre(quem), b = await a.context().newPage();
