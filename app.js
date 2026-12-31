@@ -74,6 +74,7 @@
   let dia = '', hora = '', aviso = '', remarcando = false, tocouDia = false, semVer = false;
   /** o que a gaveta aberta vai marcar: a tela atrás pode mudar, isto não */ let escolha = { dia: '', hora: '', enviados: [''] };
   let vez = 0; // só a última leitura do pedido desenha a tela
+  let volta = 0, pintouEm = ''; // a última volta pro app, e o dia em que a tela foi desenhada (hoje e amanhã mudam)
   /** @type {{ dia: string, hora: string, p: Pedido } | null} */ let meu = null;
   /** os pedidos de cada dia: sem a chave ainda tá lendo, null não deu pra ler @type {Record<string, Record<string, Pedido> | null>} */
   const agenda = {};
@@ -89,6 +90,7 @@
     if (!ultimo || !ehDia(ultimo.dia) || !ehHora(ultimo.hora) || ultimo.dia < hoje) return null;
     if (ultimo.dia === hoje && minutos(ultimo.hora) + 30 <= agoraMin()) return null;
     const p = (await lePedidos(ultimo.dia))[ultimo.hora];
+    if (p && ultimo.tel && p.tel !== ultimo.tel) return null; // o meu saiu e outra pessoa pegou a hora
     return p ? { dia: ultimo.dia, hora: ultimo.hora, p } : null;
   }
 
@@ -122,12 +124,23 @@
 
   /** o app ficou aberto e a pessoa voltou: as horas andaram e alguém pode ter marcado */
   async function volteiPraTela() {
-    if (!$modal.hidden || (meu && !remarcando)) return;
+    if (!$modal.hidden) return;
     if (semVer) return cliente();
+    if (meu && !remarcando) return confereMeu();
     const dias = proximosDias(true);
     if (!dias.includes(dia)) return abreAgenda();
     await Promise.all(dias.map(leDia));
     confere();
+  }
+  /** voltou com o pedido na tela: o barbeiro pode ter confirmado. só redesenha se mudou, e sem internet fica como estava */
+  async function confereMeu() {
+    if (pintouEm !== iso(new Date())) pinta();
+    const minha = vez, minhaVolta = ++volta, li = await meuPedido().catch(() => undefined);
+    if (minha !== vez || minhaVolta !== volta || li === undefined || remarcando || !$modal.hidden) return;
+    if (!li) return cliente(); // o pedido saiu ou a hora passou
+    const mudou = JSON.stringify(li) !== JSON.stringify(meu);
+    meu = li;
+    if (mudou) pinta();
   }
   /** chegou leitura nova: a hora escolhida só cai se saiu, e nunca com a gaveta aberta */
   const confere = () => {
@@ -170,6 +183,7 @@
 
   /** desenha a tela; entra = tela nova (anima e começa do topo), senão guarda a rolagem e o foco */
   function pinta(entra = false) {
+    pintouEm = iso(new Date());
     const rola = $app.querySelector('.painel')?.scrollTop || 0, lado = $app.querySelector('.dias')?.scrollLeft || 0;
     const f = /** @type {HTMLElement} */ (document.activeElement), chave = f?.id ? '#' + f.id : ['dia', 'hora'].filter(k => f?.dataset?.[k]).map(k => `[data-${k}="${f.dataset[k]}"]`)[0];
     $app.innerHTML = `<div class="tela${entra ? ' entra' : ''}">${semVer ? telaSemVer() : meu && !remarcando ? telaPedido(meu) : telaMarcar()}</div>`;
@@ -222,7 +236,7 @@
     }
     // o pedido novo fica guardado antes de tudo; o horário velho só sai depois
     const g = guarda(), velho = (g.meus || []).slice(-1)[0], ehNovo = (/** @type {any} */ v) => v.dia === d && v.hora === h;
-    g.meus = [{ dia: d, hora: h }];
+    g.meus = [{ dia: d, hora: h, tel }];
     g.soltar = (g.soltar || []).filter((/** @type {any} */ v) => !ehNovo(v));
     if (remarcando && meu && velho && !ehNovo(velho)) g.soltar.push({ ...velho, em: velho.dia === meu.dia && velho.hora === meu.hora ? meu.p.em : 0 });
     grava(g);
