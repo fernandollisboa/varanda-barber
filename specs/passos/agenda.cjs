@@ -149,6 +149,7 @@ Quando('{word} marca o horário das {string} de hoje', async ({ mundo }, quem, t
   await p.getByLabel('Seu nome').fill(quem);
   await p.getByLabel('Seu WhatsApp, com DDD').fill('79999991234');
   await p.getByRole('button', { name: 'confirmar' }).click();
+  await expect(p.locator('#meu')).toContainText(t); // o pedido gravou: recarregar antes disso cortava a gravação no meio
 });
 Dado('que a manhã de hoje está toda ocupada', ({ mundo }) => {
   for (const h of ['09', '10', '11', '12']) for (const m of ['00', '30']) mundo.banco.pede(HOJE, `h${h}${m}`, 'Fulano');
