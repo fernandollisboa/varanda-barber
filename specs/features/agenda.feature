@@ -236,6 +236,82 @@ Funcionalidade: Agendar corte na Varanda
     E Ana volta pro app
     Então a fidelidade de Ana tem 1 corte
 
+  Cenário: o corte vai pro banco quando o Luique abre a agenda, e aparece em outro celular
+    Quando Ana marca o horário de 10h de hoje
+    E o Luique confirma o pedido das 10h de hoje
+    E no celular do barbeiro também são 15h
+    E o Luique abre a agenda
+    Então no banco, o cartão de "79999991234" tem 1 corte
+    Quando Ana põe o WhatsApp "+55 (79) 99999-1234" num celular novo
+    Então o cartão tem 1 de 10
+
+  Cenário: abrir a agenda de novo não conta o mesmo corte duas vezes
+    Quando Ana marca o horário de 10h de hoje
+    E o Luique confirma o pedido das 10h de hoje
+    E no celular do barbeiro também são 15h
+    E o Luique abre a agenda
+    Então no banco, o cartão de "79999991234" tem 1 corte
+    Quando o Luique abre a agenda
+    Então ele vê o pedido de Ana já aceito
+    E no banco, o cartão de "79999991234" tem 1 corte
+    Quando são 15h no celular de Ana
+    E Ana abre o link
+    E Ana abre a parte "Fidelidade"
+    Então a fidelidade de Ana tem 1 corte
+
+  Cenário: o Luique vê na agenda que o corte é o grátis
+    Dado que Ana já fez 10 cortes
+    Quando Ana marca o horário de 10h de hoje
+    E o Luique abre a agenda
+    Então no pedido de Ana aparece "Corte grátis"
+
+  Cenário: o Luique demorou 20 dias pra abrir a agenda e o corte ainda entra
+    Dado que Ana cortou há 20 dias e o Luique tinha confirmado
+    Quando o Luique abre a agenda
+    Então no banco, o cartão de "79999991234" tem 1 corte
+
+  Cenário: aceitar enquanto a agenda soma cortes não dá erro nem perde corte
+    Dado que Ana cortou em 5 dias seguidos e o Luique tinha confirmado
+    E que Bia pediu o horário de 10h de hoje
+    Quando o barbeiro aceita o pedido de Bia pelo link dele
+    Então no banco, o cartão de "79999991234" tem 5 cortes
+
+  Cenário: WhatsApp faltando um número não abre o cartão de outra pessoa
+    Quando Ana põe o WhatsApp "79 9999-1234" num celular novo
+    Então aparece "Confere o WhatsApp: DDD e os 9 números"
+
+  Cenário: ver o cartão de outro número não muda o WhatsApp do pedido
+    Dado que Ana já fez 2 cortes
+    E que o cartão de "79988887777" tem 10 cortes
+    Quando Ana marca o horário de 10h de hoje
+    E Ana abre a parte "Fidelidade"
+    E Ana troca o número do cartão pra "(79) 98888-7777"
+    Então o cartão tem 10 de 10
+    Quando Ana abre a parte "Meu horário"
+    Então a mensagem pro Luique não diz "corte grátis"
+    Quando Ana remarca pro horário de 11h de hoje
+    E o barbeiro abre a agenda
+    Então ele vê o pedido de Ana com o zap "(79) 99999-1234"
+
+  Cenário: o pedido ficou sem resposta e a pessoa desiste, a hora volta a ficar livre
+    Dado que a resposta do próximo pedido vai se perder
+    Quando Ana escolhe 10h de hoje e confirma, sem resposta
+    E Ana fecha a gaveta
+    Então no banco, ninguém pediu 10h de hoje
+    E o horário de 10h está livre
+
+  Cenário: o app fechou antes da resposta e o pedido gravado continua sendo da pessoa
+    Dado que a resposta do próximo pedido vai se perder
+    Quando Ana escolhe 10h de hoje e confirma, sem resposta
+    E o Luique confirma o pedido das 10h de hoje
+    E são 9h
+    E Ana abre o link
+    Então Ana vê "Confirmado"
+
+  Cenário: nome e telefone só abrem com a senha do Luique
+    Quando Ana marca o horário de 10h de hoje
+    Então nem nome nem telefone aparecem pra quem não tem a senha
+
   Cenário: com 9 cortes falta um pro corte grátis
     Dado que Ana já fez 9 cortes
     Quando Ana abre o link

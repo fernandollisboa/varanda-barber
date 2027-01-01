@@ -11,7 +11,7 @@ module.exports = ({ banco = null, porta = 0 } = {}) => new Promise(ok => {
   const srv = http.createServer(async (q, r) => {
     const u = new URL(q.url, 'http://x');
     const falso = res => { r.writeHead(res.status, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' }); r.end(JSON.stringify(res.corpo)); };
-    if (banco && u.pathname.startsWith('/__banco/')) return falso(banco.responde(q.method, u.pathname.slice(8), u.searchParams.get('auth'), await lerCorpo(q)));
+    if (banco && u.pathname.startsWith('/__banco/')) return falso(banco.responde(q.method, u.pathname.slice(8), u.searchParams, await lerCorpo(q)));
     let file = u.pathname; if (file.endsWith('/')) file += 'index.html';
     const abs = path.join(ROOT, file); if (!abs.startsWith(ROOT) || !fs.existsSync(abs) || fs.statSync(abs).isDirectory()) { r.statusCode = 404; return r.end(); }
     r.setHeader('Content-Type', TYPES[path.extname(abs)] || 'application/octet-stream');
