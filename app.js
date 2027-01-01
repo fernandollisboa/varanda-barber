@@ -268,11 +268,11 @@
 
   // o pedido em aberto, como um passe
   const telaPedido = (/** @type {{ dia: string, hora: string, nome: string, tel: string, ok: boolean }} */ m) => `<h1>${m.ok ? 'Tá marcado' : 'Quase lá'}</h1>
-      <div id="meu"><section class="passe"><div class="cima"><span class="marca" aria-hidden="true"></span>${porExtenso(m.dia)}<b class="quando">${hhDe(m.hora)}</b>${esc(m.nome)}, corte com o ${BARBEIRO}</div>
+      <div id="meu"><section class="passe"><div class="cima"><span class="marca" aria-hidden="true"></span>${porExtenso(m.dia)}<b class="quando">${hhDe(m.hora)}</b>${esc(m.nome)}</div>
         <p class="status ${m.ok ? 'ok' : 'espera'}">${m.ok ? `${ic('ok')} Confirmado` : `Falta o ${BARBEIRO} confirmar`}</p></section>
       <div class="acoes"><a class="botao principal" id="zap" target="_blank" rel="noopener" href="https://wa.me/${ZAP}?text=${encodeURIComponent(
         `Oi! Pedi corte na Varanda Barber ${rotulo(m.dia)} às ${hhDe(m.hora)} (${m.nome}). ${ganhou(m.tel) && !acabou(m) ? 'É o meu corte grátis da fidelidade. ' : ''}Aceita aqui: ${location.origin}${location.pathname}?admin&pedido=${m.dia}/${m.hora}`,
-      )}">${ic('zap')} ${m.ok ? 'Falar com' : 'Avisar'} o ${BARBEIRO} no WhatsApp</a>
+      )}">${ic('zap')} ${m.ok ? 'Falar' : 'Avisar'} no WhatsApp</a>
       <button class="link" id="remarca">Remarcar</button></div></div>`;
 
   const telaFidelidade = () => {
@@ -282,20 +282,20 @@
         <form id="verCartao" novalidate><label>Seu WhatsApp, com DDD<input id="meuTel" type="tel" inputmode="numeric" maxlength="20" autocomplete="tel-national"></label>
         <button class="principal">Ver meu cartão</button><p class="erro" id="erroTel" role="alert"></p></form></div>`;
     const n = noCartao(), falta = PREMIO - n;
-    const premio = temPraConferir() ? `Falta o ${BARBEIRO} confirmar seu último corte` : `${ic('ok')} ${meu && meu.tel === tel && !acabou(meu) ? `O de ${rotulo(meu.dia)} é grátis` : 'O próximo é grátis'}`;
+    const premio = temPraConferir() ? 'Seu último corte espera confirmação' : `${ic('ok')} ${meu && meu.tel === tel && !acabou(meu) ? `O de ${rotulo(meu.dia)} é grátis` : 'O próximo é grátis'}`;
     return `<h1>Fidelidade</h1>
       <section class="passe fiel"><div class="cima"><span class="marca" aria-hidden="true"></span><span class="nome">${esc(nome) || 'Seu cartão'}</span><b class="quando">${t === null ? '…' : n}</b>de ${PREMIO} cortes
         <div class="selos" aria-hidden="true">${Array.from({ length: PREMIO }, (_, i) => `<i${i < n ? ' class="feito"' : ''}></i>`).join('')}</div></div>
         <p class="status${ganhou() ? ' ok' : ''}">${t === null ? (semCartao ? 'Não deu pra ver seu cartão. Confere a internet.' : 'Buscando seu cartão') : falta ? `${falta === 1 ? 'Falta 1 corte' : `Faltam ${falta} cortes`} pro seu corte grátis` : premio}</p></section>
-      <p class="nota">Cada corte que o ${BARBEIRO} confirma entra aqui depois do horário. Com ${PREMIO}, o próximo é grátis.</p>
+      <p class="nota">Cada corte confirmado entra aqui depois do horário. Com ${PREMIO}, o próximo é grátis.</p>
       <p class="nota">O cartão é do WhatsApp ${telBonito(tel)}: em outro celular, é só pôr o número. <button class="link" id="trocaTel">Trocar número</button></p>
-      <div class="resto">${cs.length ? `<ul class="cortes">${cs.map(c => `<li>${c.gratis ? 'Corte grátis' : `Corte com o ${BARBEIRO}`}<span>${rotulo(c.dia)}/${c.dia.slice(0, 4)}</span></li>`).join('')}</ul>` : ''}</div>`;
+      <div class="resto">${cs.length ? `<ul class="cortes">${cs.map(c => `<li>${c.gratis ? 'Corte grátis' : 'Corte'}<span>${rotulo(c.dia)}/${c.dia.slice(0, 4)}</span></li>`).join('')}</ul>` : ''}</div>`;
   };
 
   const telaBarbearia = () => `<h1>Barbearia</h1>
       <img class="lugar" src="varanda-toda.webp" width="739" height="925" alt="A varanda onde fica a barbearia, com a cadeira, os espelhos e as plantas">
       <dl class="info"><dt>Quem corta</dt><dd>${BARBEIRO}</dd><dt>Aberta</dt><dd>Segunda a sábado, das 9h às 19h</dd></dl>
-      <div class="acoes resto"><a class="botao principal" target="_blank" rel="noopener" href="https://wa.me/${ZAP}">${ic('zap')} Falar com o ${BARBEIRO}</a>
+      <div class="acoes resto"><a class="botao principal" target="_blank" rel="noopener" href="https://wa.me/${ZAP}">${ic('zap')} Falar no WhatsApp</a>
       <a class="botao claro" target="_blank" rel="noopener" href="${INSTA}">Ver mais no Instagram</a></div>`;
 
   /** @type {Record<string, () => string>} */

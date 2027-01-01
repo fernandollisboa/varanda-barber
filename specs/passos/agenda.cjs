@@ -84,7 +84,7 @@ Então('o horário de {int}h está ocupado', ({ mundo }, h) => expect(mundo.p.ge
 Então('o horário de {int}h está livre', ({ mundo }, h) => expect(mundo.p.getByRole('button', { name: `${h}:00`, exact: true })).toBeEnabled());
 Então('o primeiro dia é {string}', ({ mundo }, d) => expect(mundo.p.locator('[data-dia]').first()).toHaveAccessibleName(new RegExp(d)));
 Então('o botão do zap manda pro Luique o link do pedido de {int}h de hoje', async ({ mundo }, h) => {
-  const href = await mundo.p.getByRole('link', { name: 'Avisar o Luique no WhatsApp' }).getAttribute('href');
+  const href = await mundo.p.getByRole('link', { name: 'Avisar no WhatsApp' }).getAttribute('href');
   expect(href).toMatch(/^https:\/\/wa\.me\/557996491143\?text=/);
   expect(decodeURIComponent(href.split('text=')[1])).toContain(`?admin&pedido=${HOJE}/${hora(h)}`);
 });
@@ -105,7 +105,7 @@ const aoAlcance = async (/** @type {any} */ el) => {
 };
 // com a roda do mouse, que só rola o que a pessoa também consegue rolar
 const rolaTudo = async (/** @type {any} */ p) => { await p.locator('main').hover({ position: { x: 60, y: 40 } }); await p.mouse.wheel(0, 4000); await p.waitForTimeout(150); };
-Então('o botão do WhatsApp aparece sem rolar', ({ mundo }) => aoAlcance(mundo.p.getByRole('link', { name: 'Avisar o Luique no WhatsApp' })));
+Então('o botão do WhatsApp aparece sem rolar', ({ mundo }) => aoAlcance(mundo.p.getByRole('link', { name: 'Avisar no WhatsApp' })));
 Então('rolando até o fim ela alcança o de remarcar', async ({ mundo }) => { await rolaTudo(mundo.p); await aoAlcance(mundo.p.getByRole('button', { name: 'remarcar' })); });
 Quando('{word} rola até o fim', ({ mundo }, _quem) => rolaTudo(mundo.p));
 Então('o topo saiu da tela e a barra continua', async ({ mundo }) => {
@@ -122,7 +122,7 @@ Então('a fidelidade de {word} tem {int} corte(s)', async ({ mundo }, quem, n) =
 Dado('que {word} já fez {int} cortes', ({ mundo }, quem, n) => { mundo.cortes[quem] = n; mundo.banco.cartoes[TEL] = n; });
 Então('o cartão tem {int} de 10', async ({ mundo }, n) => { await expect(mundo.p.locator('.fiel .quando')).toHaveText(String(n)); await expect(mundo.p.locator('.selos .feito')).toHaveCount(n); });
 // espera: depois de marcar, a contagem dos cortes ainda pode mudar o recado
-const recado = async (/** @type {any} */ p) => decodeURIComponent(await p.getByRole('link', { name: 'Avisar o Luique no WhatsApp' }).getAttribute('href'));
+const recado = async (/** @type {any} */ p) => decodeURIComponent(await p.getByRole('link', { name: 'Avisar no WhatsApp' }).getAttribute('href'));
 Então('a mensagem pro Luique diz {string}', ({ mundo }, t) => expect.poll(() => recado(mundo.p)).toContain(t));
 Então('a mensagem pro Luique não diz {string}', async ({ mundo }, t) => { await mundo.p.waitForTimeout(300); expect(await recado(mundo.p)).not.toContain(t); });
 Então('só o último corte aparece como grátis', async ({ mundo }) => { const li = mundo.p.locator('.cortes li'); await expect(li.filter({ hasText: 'Corte grátis' })).toHaveCount(1); await expect(li.first()).toContainText('Corte grátis'); });
