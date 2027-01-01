@@ -396,10 +396,10 @@
   /** o app fechou no meio de um pedido: se ele chegou no banco é o pedido da pessoa, a não ser que ela já tenha outro.
    * o de menos de 20 s pode tá a caminho, noutra aba */
   async function achaTentativas() {
-    guardaPassado();
-    for (const t of tentou().filter(t => Date.now() - t.em > 20000)) {
+    for (const t of tentou().filter(t => Date.now() - t.em > 20000).reverse()) { // o último que a pessoa quis vale primeiro
       const o = await leOcupado(t.dia).catch(() => null);
       if (!o || !$modal.hidden || !tentou().some(x => mesmo(x, t))) continue;
+      guardaPassado();
       const g = guarda(), minha = o[t.hora]?.id === t.id, nova = minha && !(g.meus || []).length;
       g.tentou = tentou().filter(x => !mesmo(x, t));
       if (nova) g.meus = [t]; else if (minha) g.soltar = [...(g.soltar || []), t];
