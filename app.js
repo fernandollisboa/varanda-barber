@@ -341,7 +341,7 @@
   }
 
   async function marca(/** @type {string} */ nome, /** @type {string} */ tel) {
-    const { dia: d, hora: h, id, chave } = escolha;
+    const { dia: d, hora: h } = escolha; let { id, chave } = escolha;
     if (passou(d, h)) return perdeu('Esse horário já passou, escolhe outro');
     const r = await junto({ [`agenda/${d}/${h}`]: { nome, tel, chave, em: AGORA }, [`ocupado/${d}/${h}`]: { id, em: AGORA } }).catch(() => null);
     const semRede = () => { $('confirma').disabled = false; erro('Sem conexão, tenta de novo'); };
@@ -350,7 +350,10 @@
       await leDia(d);
       if (!agenda[d]) return semRede();
       // a resposta de antes pode ter se perdido com o pedido já gravado: se quem tá na hora sou eu, valeu
-      if (agenda[d]?.[h]?.id !== id) return perdeu('Esse horário acabou de sair, escolhe outro');
+      // (ou foi a outra aba deste celular)
+      const dono = agenda[d]?.[h]?.id, outra = (guarda().meus || []).slice(-1)[0];
+      if (dono && outra && outra.id === dono) ({ id, chave } = outra);
+      if (dono !== id) return perdeu('Esse horário acabou de sair, escolhe outro');
     }
     if (!remarcando) guardaPassado(); // o corte de antes, com o app aberto desde então, ainda conta
     // o pedido novo fica guardado antes de tudo; o horário velho só sai depois
