@@ -43,7 +43,7 @@
   const TEL_ERRADO = 'Confere o WhatsApp: DDD e os 9 números';
 
   // o aparelho: { nome?, tel?, meus: [{ dia, hora, tel, nome, id, chave }], cartoes: { <tel>: n } o último número lido do banco,
-  //   tentou: o pedido que foi pro banco e ainda não teve resposta, soltar: os que é pra tirar de lá,
+  //   tentou: os pedidos que foram pro banco e ainda não tiveram resposta, soltar: os que é pra tirar de lá,
   //   cortes: [{ dia, hora, id, tel }] os feitos por este celular (a lista na tela), contar: os que passaram e o banco ainda não contou }
   const guarda = () => { try { return JSON.parse(localStorage.getItem('varanda') || '{}') || {}; } catch { return {}; } };
   const grava = (/** @type {any} */ v) => { try { localStorage.setItem('varanda', JSON.stringify(v)); } catch {} };
@@ -216,7 +216,7 @@
   /** o app ficou aberto e a pessoa voltou: as horas andaram e alguém pode ter marcado */
   async function volteiPraTela() {
     if (!$modal.hidden) return;
-    contaCortes(); largaTentativa();
+    contaCortes(); achaTentativas();
     if (semVer) return cliente();
     if (meu && !remarcando) return confereMeu();
     const dias = proximosDias(true);
@@ -355,7 +355,7 @@
     const { dia: d, hora: h } = escolha; let { id, chave } = escolha;
     if (passou(d, h)) return perdeu('Esse horário já passou, escolhe outro');
     // se a resposta se perder, este celular ainda sabe a chave do que pode ter ficado gravado
-    { const g = guarda(); g.tentou = { dia: d, hora: h, tel, nome, id, chave, em: Date.now() }; grava(g); }
+    { const g = guarda(); g.tentou = [...tentou().filter(t => t.id !== id), { dia: d, hora: h, tel, nome, id, chave, em: Date.now() }]; grava(g); }
     const r = await junto({ [`agenda/${d}/${h}`]: { nome, tel, chave, em: AGORA }, [`ocupado/${d}/${h}`]: { id, em: AGORA } }).catch(() => null);
     const semRede = () => { $('confirma').disabled = false; erro('Sem conexão, tenta de novo'); };
     if (!r || (!r.ok && r.status !== 401)) return semRede();
@@ -366,12 +366,12 @@
       // (ou foi a outra aba deste celular)
       const dono = agenda[d]?.[h]?.id, outra = (guarda().meus || []).slice(-1)[0];
       if (dono && outra && outra.id === dono) ({ id, chave } = outra);
-      if (dono !== id) { const g = guarda(); delete g.tentou; grava(g); return perdeu('Esse horário acabou de sair, escolhe outro'); }
+      if (dono !== id) { const g = guarda(); g.tentou = tentou().filter(t => t.id !== id); grava(g); return perdeu('Esse horário acabou de sair, escolhe outro'); }
     }
     if (!remarcando) guardaPassado(); // o corte de antes, com o app aberto desde então, ainda conta
     // o pedido novo fica guardado antes de tudo; o horário velho só sai depois
     const g = guarda(), velho = (g.meus || []).slice(-1)[0], ehNovo = (/** @type {any} */ v) => v.dia === d && v.hora === h;
-    delete g.tentou;
+    g.tentou = tentou().filter(t => t.id !== escolha.id);
     g.meus = [{ dia: d, hora: h, tel, nome, id, chave }];
     g.soltar = (g.soltar || []).filter((/** @type {any} */ v) => !ehNovo(v));
     if (remarcando && meu && velho && !ehNovo(velho)) g.soltar.push(velho);
@@ -385,13 +385,28 @@
     await soltaVelhos();
   }
 
-  /** desistiu de um pedido que ficou sem resposta: se ele chegou no banco, a hora volta a ficar livre.
-   * sem o id, só um que já não tá mais a caminho: pode ser de outra aba, gravando agora */
-  function largaTentativa(id = '') {
-    const g = guarda(), t = g.tentou;
-    if (!t || (id ? t.id !== id : Date.now() - t.em < 20000)) return;
-    delete g.tentou; g.soltar = [...(g.soltar || []), t]; grava(g);
+  const tentou = () => /** @type {any[]} */ ((Array.isArray(guarda().tentou) ? guarda().tentou : []).filter(valido));
+  /** fechou a gaveta de um pedido que ficou sem resposta: se ele chegou no banco, a hora volta a ficar livre */
+  function largaTentativa(/** @type {string} */ id) {
+    const t = tentou().find(t => t.id === id);
+    if (!t) return;
+    const g = guarda(); g.tentou = tentou().filter(t => t.id !== id); g.soltar = [...(g.soltar || []), t]; grava(g);
     soltaVelhos().then(() => leDia(t.dia)).then(confere);
+  }
+  /** o app fechou no meio de um pedido: se ele chegou no banco é o pedido da pessoa, a não ser que ela já tenha outro.
+   * o de menos de 20 s pode tá a caminho, noutra aba */
+  async function achaTentativas() {
+    guardaPassado();
+    for (const t of tentou().filter(t => Date.now() - t.em > 20000)) {
+      const o = await leOcupado(t.dia).catch(() => null);
+      if (!o || !$modal.hidden || !tentou().some(x => mesmo(x, t))) continue;
+      const g = guarda(), minha = o[t.hora]?.id === t.id, nova = minha && !(g.meus || []).length;
+      g.tentou = tentou().filter(x => !mesmo(x, t));
+      if (nova) g.meus = [t]; else if (minha) g.soltar = [...(g.soltar || []), t];
+      grava(g);
+      if (nova) { leuMeu = false; pintaHoras(); cliente(); }
+    }
+    await soltaVelhos();
   }
 
   // remarcou e o horário velho não saiu do banco (caiu a internet): tenta de novo na próxima visita. só sai com a chave
@@ -474,7 +489,7 @@
     $app.innerHTML = `<div class="tela"><h1>Agenda do ${BARBEIRO}</h1><section class="painel">${linhas.join('') || '<p class="vazio">nenhum pedido ainda</p>'}
       <p class="erro" id="erro" role="alert">${aviso}</p></section></div>`;
     scrollTo(0, rola); // aceitou um, continua onde tava
-    somaCortes(pedidos).then(() => mostraCartoes(pedidos)).catch(() => {});
+    somaCortes(pedidos).catch(() => {}).then(() => mostraCartoes(pedidos)).catch(() => {});
   }
 
   /** o corte confirmado que já passou entra no cartão da pessoa. a agenda soma sozinha, desde o último dia que este
@@ -483,19 +498,26 @@
   /** os que este aparelho acabou de somar, pra uma lista lida antes não somar de novo @type {Set<string>} */ const somados = new Set();
   const somaCortes = (/** @type {Agenda} */ pedidos) => (soma = soma.catch(() => {}).then(() => soma1(pedidos)));
   async function soma1(/** @type {Agenda} */ pedidos) {
-    const passados = [], d = new Date(), desde = guarda().somadoAte || ''; d.setHours(12); d.setDate(d.getDate() - 1);
-    const ontem = iso(d);
+    const passados = [], d = new Date(); d.setHours(12); d.setDate(d.getDate() - 1);
+    const ate = guarda().somadoAte || '', desde = ate <= iso(d) ? ate : ''; // data no futuro: o relógio tava adiantado
     for (let i = 0; i < 60 && iso(d) >= desde; i++, d.setDate(d.getDate() - 1)) passados.unshift(iso(d));
-    const velhos = (await Promise.all(passados.map(leAgenda))).flat();
     let tudo = true;
-    for (const p of [...velhos, ...pedidos]) {
-      if (somados.has(p.id)) p.contou = true;
-      if (!p.ok || p.contou || !p.tel || !acabou(p)) continue;
-      // um de cada vez, e cada um só entra uma vez: a hora fica marcada na mesma gravação que soma
-      const r = await comSenha(p, { [`ocupado/${p.dia}/${p.hora}/contou`]: true, [`cartoes/${p.tel}`]: { '.sv': { increment: 1 } } }, { tel: p.tel });
-      if (r.ok) { p.contou = true; somados.add(p.id); } else tudo = false;
+    const conta = async (/** @type {Agenda} */ ps) => {
+      for (const p of ps) {
+        if (somados.has(p.id)) p.contou = true;
+        if (!p.ok || p.contou || !p.tel || !acabou(p)) continue;
+        // um de cada vez, e cada um só entra uma vez: a hora fica marcada na mesma gravação que soma
+        const r = await comSenha(p, { [`ocupado/${p.dia}/${p.hora}/contou`]: true, [`cartoes/${p.tel}`]: { '.sv': { increment: 1 } } }, { tel: p.tel });
+        if (r.ok) { p.contou = true; somados.add(p.id); } else tudo = false;
+      }
+    };
+    // dez dias por vez, do mais velho pro mais novo: se a internet cair no meio, a próxima visita continua dali
+    while (passados.length) {
+      const dez = passados.splice(0, 10);
+      await conta((await Promise.all(dez.map(leAgenda))).flat());
+      if (tudo) { const g = guarda(); g.somadoAte = dez[dez.length - 1]; grava(g); }
     }
-    if (tudo) { const g = guarda(); g.somadoAte = ontem; grava(g); }
+    await conta(pedidos);
   }
 
   /** em cada pedido, em que corte do cartão a pessoa está, pra quem corta saber do grátis sem perguntar */
@@ -566,7 +588,7 @@
     if ($barra) $barra.hidden = false;
     contaCortes();
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') volteiPraTela(); });
-    largaTentativa(); soltaVelhos();
+    achaTentativas();
   }
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   (ehBarbeiro ? barbeiro() : cliente()).catch(() => ($app.innerHTML = '<div class="tela"><section class="painel"><p class="erro">sem conexão, tenta de novo</p></section></div>'));

@@ -300,6 +300,14 @@ Funcionalidade: Agendar corte na Varanda
     Então no banco, ninguém pediu 10h de hoje
     E o horário de 10h está livre
 
+  Cenário: o app fechou antes da resposta e o pedido gravado continua sendo da pessoa
+    Dado que a resposta do próximo pedido vai se perder
+    Quando Ana escolhe 10h de hoje e confirma, sem resposta
+    E o Luique confirma o pedido das 10h de hoje
+    E são 9h
+    E Ana abre o link
+    Então Ana vê "Confirmado"
+
   Cenário: nome e telefone só abrem com a senha do Luique
     Quando Ana marca o horário de 10h de hoje
     Então nem nome nem telefone aparecem pra quem não tem a senha
