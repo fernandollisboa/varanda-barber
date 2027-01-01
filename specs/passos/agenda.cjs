@@ -10,14 +10,14 @@ class Mundo {
     if (this.abas[quem]) { await this.abas[quem].goto(this.base + '/' + busca); return (this.p = this.abas[quem]); }
     const ctx = await this.browser.newContext({ timezoneId: 'America/Sao_Paulo', ...(this.tela ? { viewport: this.tela } : {}) });
     await ctx.clock.setSystemTime(this.agora);
-    await ctx.route(servir.DB_FALSO + '/**', async r => { const q = r.request(), u = new URL(q.url()); if (this.semRede || (await this.antes?.(q.method(), u.pathname)) === false) return r.abort();
-      const perde = this.perdeResposta && q.method() === 'PUT'; if (perde) this.perdeResposta = false;
-      const res = this.banco.responde(q.method(), u.pathname, u.searchParams.get('auth'), q.postData());
+    await ctx.route(servir.DB_FALSO + '/**', async r => { const q = r.request(), u = new URL(q.url()); if (this.semRede || (await this.antes?.(q.method(), u.pathname, q.postData() || '')) === false) return r.abort();
+      const perde = this.perdeResposta && q.method() === 'PATCH'; if (perde) this.perdeResposta = false;
+      const res = this.banco.responde(q.method(), u.pathname, u.searchParams, q.postData());
       if (perde) return r.abort(); // gravou, mas o celular não fica sabendo
       await r.fulfill({ status: res.status, contentType: 'application/json', body: JSON.stringify(res.corpo) }); });
     // o barbeiro dos cenários já criou a senha e entrou neste celular, a não ser que o cenário diga outra coisa
     if (quem === 'barbeiro' && !this.semSenha) this.banco.senhas.add(SENHA);
-    const antes = { ...(quem === 'barbeiro' && !this.semSenha ? { senha: SENHA } : {}), ...(this.meus[quem] || this.quemJa === quem ? { nome: quem, tel: '79999990000' } : {}), ...(this.meus[quem] ? { meus: this.meus[quem] } : {}), ...(this.cortes[quem] ? { cortes: this.cortes[quem] } : {}) };
+    const antes = { ...(quem === 'barbeiro' && !this.semSenha ? { senha: SENHA } : {}), ...(this.meus[quem] || this.quemJa === quem ? { nome: quem, tel: '79999990000' } : {}), ...(this.meus[quem] ? { meus: this.meus[quem] } : {}), ...(this.cortes[quem] ? { nome: quem, tel: TEL } : {}) };
     // o que o aparelho já tinha antes desta visita: só na primeira carga da aba
     if (Object.keys(antes).length) await ctx.addInitScript(v => { if (sessionStorage.getItem('__antes')) return; sessionStorage.setItem('__antes', '1'); localStorage.setItem('varanda', v); }, JSON.stringify(antes));
     const p = await ctx.newPage(); p.on('pageerror', e => this.erros.push(e.message));
@@ -33,10 +33,10 @@ const test = base.extend({
 });
 const { Given: Dado, When: Quando, Then: Então } = createBdd(test);
 module.exports = { test };
-const HOJE = '2026-03-10', hora = h => 'h' + String(h).padStart(2, '0') + '00';
+const TEL = '79999991234', HOJE = '2026-03-10', hora = h => 'h' + String(h).padStart(2, '0') + '00';
 
 Dado('que hoje é terça, 10\\/3, às {int}h', ({ mundo }, h) => { mundo.agora = Date.parse(`${HOJE}T${String(h).padStart(2, '0')}:00:00-03:00`); });
-Dado('que {word} pediu o horário de {int}h de hoje', ({ mundo }, quem, h) => { mundo.banco.pede(HOJE, hora(h), quem); mundo.meus[quem] = [{ dia: HOJE, hora: hora(h) }]; });
+Dado('que {word} pediu o horário de {int}h de hoje', ({ mundo }, quem, h) => { mundo.meus[quem] = [mundo.banco.pede(HOJE, hora(h), quem)]; });
 
 // o dia, a hora e, na gaveta, nome e zap (que já vêm se o aparelho lembra)
 const escolhe = async (p, h, { nome = '', tel = '79999991234' } = {}) => {
@@ -119,7 +119,7 @@ Então('a fidelidade de {word} tem {int} corte(s)', async ({ mundo }, quem, n) =
   await expect(mundo.p.locator('.fiel .quando')).toHaveText(String(n));
   await expect(mundo.p.locator('.cortes li')).toHaveCount(n);
 });
-Dado('que {word} já fez {int} cortes', ({ mundo }, quem, n) => { mundo.cortes[quem] = Array.from({ length: n }, (_, i) => ({ dia: `2026-02-${String(i + 1).padStart(2, '0')}`, hora: 'h1000' })); });
+Dado('que {word} já fez {int} cortes', ({ mundo }, quem, n) => { mundo.cortes[quem] = n; mundo.banco.cartoes[TEL] = n; });
 Então('o cartão tem {int} de 10', async ({ mundo }, n) => { await expect(mundo.p.locator('.fiel .quando')).toHaveText(String(n)); await expect(mundo.p.locator('.selos .feito')).toHaveCount(n); });
 // espera: depois de marcar, a contagem dos cortes ainda pode mudar o recado
 const recado = async (/** @type {any} */ p) => decodeURIComponent(await p.getByRole('link', { name: 'Avisar o Luique no WhatsApp' }).getAttribute('href'));
@@ -143,7 +143,7 @@ Quando('{word} remarca pro horário de {int}h de hoje', async ({ mundo }, quem, 
   await expect(p.locator('#meu')).toContainText(`${h}:00`);
 });
 Então('na agenda do barbeiro {word} está só às {int}h', async ({ mundo }, quem, h) => {
-  await expect.poll(() => Object.values(mundo.banco.pedidos[HOJE]).filter(p => p.nome === quem).length).toBe(1); // o velho sai logo depois
+  await expect.poll(() => Object.values(mundo.banco.agenda[HOJE]).filter(p => p.nome === quem).length).toBe(1); // o velho sai logo depois
   const p = await mundo.abre('barbeiro', '?admin');
   await expect(p.locator('.pedido', { hasText: quem })).toHaveCount(1);
   await expect(p.locator('.pedido', { hasText: quem })).toContainText(` ${h}:00 `);
@@ -180,7 +180,7 @@ Quando('{word} marca 10h de hoje e a releitura do dia falha no meio', async ({ m
   let gravando; const gravou = new Promise(r => { gravando = r; });
   mundo.antes = async (m, c) => {
     if (m === 'GET' && c.includes(HOJE)) { await gravou; return false; }
-    if (m === 'PUT') { gravando(); await p.waitForTimeout(400); mundo.antes = null; }
+    if (m === 'PATCH') { gravando(); await p.waitForTimeout(400); mundo.antes = null; }
   };
   await escolhe(p, 10, { nome: quem });
   await expect(p.locator('#modal')).toBeHidden();
@@ -190,8 +190,8 @@ Quando('o celular fica aberto até as {int}h', async ({ mundo }, h) => {
   await mundo.p.context().clock.setSystemTime(Date.parse(`${HOJE}T${h}:00:00-03:00`));
 });
 Quando('{word} volta pro app', ({ mundo }, _quem) => mundo.p.evaluate(() => void document.dispatchEvent(new Event('visibilitychange'))));
-Quando('o Luique confirma o pedido das {int}h de hoje', ({ mundo }, h) => { mundo.banco.pedidos[HOJE][hora(h)].ok = true; });
-Quando('o pedido das {int}h de hoje sai e {word} pega a hora', ({ mundo }, h, quem) => { delete mundo.banco.pedidos[HOJE][hora(h)]; mundo.banco.pede(HOJE, hora(h), quem); });
+Quando('o Luique confirma o pedido das {int}h de hoje', ({ mundo }, h) => { mundo.banco.ocupado[HOJE][hora(h)].ok = true; });
+Quando('o pedido das {int}h de hoje sai e {word} pega a hora', ({ mundo }, h, quem) => { mundo.banco.tira(HOJE, hora(h)); mundo.banco.pede(HOJE, hora(h), quem); });
 Quando('{word} marca o horário de 10h de amanhã', async ({ mundo }, quem) => {
   const p = await mundo.abre(quem);
   await p.getByRole('button', { name: 'qua 11/3' }).click();
@@ -215,10 +215,10 @@ Quando('{word} remarca pro horário de 11h em duas abas', async ({ mundo }, quem
   }
 });
 Dado('que a resposta do próximo pedido vai se perder', ({ mundo }) => { mundo.perdeResposta = true; });
-Dado('que a internet cai na hora de soltar um horário', ({ mundo }) => { mundo.antes = async m => m !== 'DELETE'; });
+Dado('que a internet cai na hora de soltar um horário', ({ mundo }) => { mundo.antes = async (m, _c, corpo) => !(m === 'PATCH' && corpo.includes('largou/')); });
 Quando('a internet volta', ({ mundo }) => { mundo.antes = null; });
-Então('no banco, o horário de {int}h de hoje está solto', ({ mundo }, h) => expect.poll(() => mundo.banco.pedidos[HOJE]?.[hora(h)]).toBeUndefined());
-Então('no banco, o horário de {int}h de hoje é de {word}', ({ mundo }, h, quem) => expect.poll(() => mundo.banco.pedidos[HOJE]?.[hora(h)]?.nome).toBe(quem));
+Então('no banco, o horário de {int}h de hoje está solto', ({ mundo }, h) => expect.poll(() => mundo.banco.agenda[HOJE]?.[hora(h)]).toBeUndefined());
+Então('no banco, o horário de {int}h de hoje é de {word}', ({ mundo }, h, quem) => expect.poll(() => mundo.banco.agenda[HOJE]?.[hora(h)]?.nome).toBe(quem));
 Quando('{word} confirma com nome e zap', async ({ mundo }, quem) => {
   await mundo.p.getByLabel('Seu nome').fill(quem);
   await mundo.p.getByLabel('Seu WhatsApp, com DDD').fill('79999991234');
@@ -250,3 +250,20 @@ Quando('o Luique entra na agenda num celular novo com a senha certa', async ({ m
 });
 Então('ele vê a agenda com o pedido de {word} pra aceitar', ({ mundo }, quem) => expect(mundo.p.locator('.pedido', { hasText: quem }).getByRole('button', { name: 'aceitar' })).toBeVisible());
 Então('ele vê a agenda vazia', ({ mundo }) => expect(mundo.p.locator('main')).toContainText('nenhum pedido ainda'));
+Quando('o Luique abre a agenda', ({ mundo }) => mundo.abre('barbeiro', '?admin'));
+Então('no banco, o cartão de {string} tem {int} corte(s)', ({ mundo }, tel, n) => expect.poll(() => mundo.banco.cartoes[tel] || 0).toBe(n));
+Então('no pedido de {word} aparece {string}', ({ mundo }, quem, t) => expect(mundo.p.locator('.pedido', { hasText: quem })).toContainText(t));
+Quando('{word} põe o WhatsApp {string} num celular novo', async ({ mundo }, quem, tel) => {
+  const p = await mundo.abre(quem + 'CelularNovo');
+  await p.locator('#barra').getByRole('button', { name: 'Fidelidade' }).click();
+  await p.getByLabel('Seu WhatsApp, com DDD').fill(tel);
+  await p.getByRole('button', { name: 'Ver meu cartão' }).click();
+});
+Quando('no celular do barbeiro também são {int}h', async ({ mundo }, h) => { mundo.agora = Date.parse(`${HOJE}T${String(h).padStart(2, '0')}:00:00-03:00`); });
+Então('nem nome nem telefone aparecem pra quem não tem a senha', ({ mundo }) => {
+  const ve = mundo.banco.responde('GET', `/ocupado/${HOJE}.json`, new URLSearchParams(), '');
+  expect(JSON.stringify(ve.corpo)).not.toMatch(/Ana|7999999/);
+  expect(mundo.banco.responde('GET', `/agenda/${HOJE}.json`, new URLSearchParams(), '').status).toBe(401);
+});
+Então('ele vê o pedido de {word} já aceito', async ({ mundo }, quem) => { await expect(mundo.p.locator('.pedido', { hasText: quem })).toContainText('aceito'); await mundo.p.waitForTimeout(400); });
+Quando('são {int}h no celular de {word}', ({ mundo }, h, quem) => mundo.abas[quem].context().clock.setSystemTime(Date.parse(`${HOJE}T${h}:00:00-03:00`)));

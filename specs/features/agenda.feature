@@ -236,6 +236,39 @@ Funcionalidade: Agendar corte na Varanda
     E Ana volta pro app
     Então a fidelidade de Ana tem 1 corte
 
+  Cenário: o corte vai pro banco quando o Luique abre a agenda, e aparece em outro celular
+    Quando Ana marca o horário de 10h de hoje
+    E o Luique confirma o pedido das 10h de hoje
+    E no celular do barbeiro também são 15h
+    E o Luique abre a agenda
+    Então no banco, o cartão de "79999991234" tem 1 corte
+    Quando Ana põe o WhatsApp "(79) 9999-1234" num celular novo
+    Então o cartão tem 1 de 10
+
+  Cenário: abrir a agenda de novo não conta o mesmo corte duas vezes
+    Quando Ana marca o horário de 10h de hoje
+    E o Luique confirma o pedido das 10h de hoje
+    E no celular do barbeiro também são 15h
+    E o Luique abre a agenda
+    Então no banco, o cartão de "79999991234" tem 1 corte
+    Quando o Luique abre a agenda
+    Então ele vê o pedido de Ana já aceito
+    E no banco, o cartão de "79999991234" tem 1 corte
+    Quando são 15h no celular de Ana
+    E Ana abre o link
+    E Ana abre a parte "Fidelidade"
+    Então a fidelidade de Ana tem 1 corte
+
+  Cenário: o Luique vê na agenda que o corte é o grátis
+    Dado que Ana já fez 10 cortes
+    Quando Ana marca o horário de 10h de hoje
+    E o Luique abre a agenda
+    Então no pedido de Ana aparece "Corte grátis"
+
+  Cenário: nome e telefone só abrem com a senha do Luique
+    Quando Ana marca o horário de 10h de hoje
+    Então nem nome nem telefone aparecem pra quem não tem a senha
+
   Cenário: com 9 cortes falta um pro corte grátis
     Dado que Ana já fez 9 cortes
     Quando Ana abre o link

@@ -74,9 +74,13 @@ module.exports = async function regras(fala) {
 };
 
 if (require.main === module) {
-  const B = `http://${process.env.FIREBASE_DATABASE_EMULATOR_HOST}`, ns = 'demo-varanda-default-rtdb';
-  module.exports(async (m, caminho, corpo, q = {}) => {
-    const r = await fetch(`${B}/${caminho}.json?${new URLSearchParams({ ns, ...q })}`, { method: m, body: corpo === undefined ? undefined : JSON.stringify(corpo) });
+  const { FIREBASE_DATABASE_EMULATOR_HOST: casa } = process.env, ns = 'demo-varanda-default-rtdb', falso = new (require('./_banco.cjs').Banco)();
+  const noEmulador = async (m, caminho, corpo, q = {}) => {
+    const r = await fetch(`http://${casa}/${caminho}.json?${new URLSearchParams({ ns, ...q })}`, { method: m, body: corpo === undefined ? undefined : JSON.stringify(corpo) });
     return { status: r.status, corpo: await r.json().catch(() => null) };
-  }).then(erros => { console.log(erros.join('\n') || 'as regras do banco estão certas'); process.exit(erros.length ? 1 : 0); });
+  };
+  const noFalso = async (m, caminho, corpo, q = {}) => falso.responde(m, '/' + caminho + '.json', new URLSearchParams(q), corpo === undefined ? '' : JSON.stringify(corpo));
+  module.exports(casa ? noEmulador : noFalso).then(erros => {
+    console.log(erros.join('\n') || (casa ? 'as regras do banco estão certas' : 'o banco falso está igual às regras')); process.exit(erros.length ? 1 : 0);
+  });
 }

@@ -15,4 +15,6 @@ links:
 - Luique (agenda, aceita os pedidos, pede a senha): https://fernandollisboa.github.io/varanda-barber/?admin
 - esqueceu a senha: Firebase › Realtime Database › Dados › apague o nó senhas; o link de criar volta a valer.
 
-quem souber o endereço do banco lê nome e zap dos pedidos de um dia, e qualquer um apaga pedido (é o remarcar).
+nome e WhatsApp dos clientes só abrem com a senha do Luique. o pedido só sai com a chave que fica no celular de quem marcou.
+quem souber o WhatsApp de alguém vê quantos cortes o cartão dele tem, sem nome e sem data.
+os pedidos de antes desta mudança ficaram no nó pedidos do banco, fechado: dá pra apagar pelo console.

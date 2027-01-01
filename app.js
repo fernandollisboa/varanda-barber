@@ -22,17 +22,26 @@
   const ehDia = (/** @type {string} */ d) => /^20\d{2}-[01]\d-[0-3]\d$/.test(d);
   const ehHora = (/** @type {string} */ h) => /^h(09|1[0-8])(00|30)$/.test(h);
 
-  /** @typedef {{ nome: string, tel: string, em: number, ok?: boolean }} Pedido */
-  /** o que vem do banco é hostil: só passa o formato do pedido */
-  const clean = (/** @type {any} */ v) => {
-    /** @type {Record<string, Pedido>} */ const r = {};
+  /** o pedido, que só o barbeiro lê, e a hora ocupada, que todo mundo vê e não diz de quem é
+   * @typedef {{ nome: string, tel: string, em: number }} Pedido
+   * @typedef {{ id: string, ok: boolean, contou: boolean }} Ocupado */
+  /** o que vem do banco é hostil: só passa o que tem o formato certo @template T @param {any} v @param {(p: any) => T | null} faz */
+  const clean = (v, faz) => {
+    /** @type {Record<string, T>} */ const r = {};
     if (!v || typeof v !== 'object') return r;
-    for (const [h, p] of Object.entries(v))
-      if (ehHora(h) && p && typeof p.nome === 'string') r[h] = { nome: p.nome.slice(0, 40), tel: /^\d{10,11}$/.test(p.tel) ? p.tel : '', em: +p.em || 0, ok: p.ok === true };
+    for (const [h, p] of Object.entries(v)) { const x = ehHora(h) && p && typeof p === 'object' ? faz(p) : null; if (x) r[h] = x; }
     return r;
   };
+  const ehPedido = (/** @type {any} */ p) => (typeof p.nome === 'string' ? { nome: p.nome.slice(0, 40), tel: /^\d{10,11}$/.test(p.tel) ? p.tel : '', em: +p.em || 0 } : null);
+  const ehOcupado = (/** @type {any} */ p) => ({ id: typeof p.id === 'string' ? p.id : '', ok: p.ok === true, contou: p.contou === true });
+  /** 32 letras e números sorteados: o id, que diz que o pedido é meu, e a chave, sem a qual ninguém solta o horário */
+  const sorteia = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+  /** só os números, sem o 55 e o 0 da operadora, e com o 9 do celular: a mesma pessoa é sempre o mesmo cartão */
+  const telCerto = (/** @type {string} */ t) => t.replace(/\D/g, '').replace(/^0+/, '').replace(/^55(?=\d{10,11}$)/, '').replace(/^(\d\d)([6-9]\d{7})$/, '$19$2');
+  const ehTel = (/** @type {string} */ t) => /^[1-9]\d{9,10}$/.test(t);
 
-  // o aparelho: { nome?, tel?, meus: [{ dia, hora, tel }], cortes: [{ dia, hora }] já feitos, contar: os que passaram e falta conferir }
+  // o aparelho: { nome?, tel?, meus: [{ dia, hora, tel, nome, id, chave }], cartao: { tel, n } o último número lido do banco,
+  //   cortes: [{ dia, hora, id }] os feitos por este celular (a lista na tela), contar: os que passaram e o banco ainda não contou }
   const guarda = () => { try { return JSON.parse(localStorage.getItem('varanda') || '{}') || {}; } catch { return {}; } };
   const grava = (/** @type {any} */ v) => { try { localStorage.setItem('varanda', JSON.stringify(v)); } catch {} };
 
@@ -58,31 +67,37 @@
   const porExtenso = (/** @type {string} */ dia) => (apelido(dia) ? apelido(dia) + ', ' : '') + rotulo(dia);
 
   /** internet que travou vira erro em 15 s, em vez de deixar a pessoa esperando */
-  const banco = (/** @type {string} */ caminho, /** @type {RequestInit} */ o = {}) => {
+  const banco = (/** @type {string} */ caminho, /** @type {RequestInit} */ o = {}, busca = '') => {
     const c = new AbortController(); setTimeout(() => c.abort(), 15000);
-    return fetch(`${DB}/${caminho}.json`, { signal: c.signal, ...o });
+    return fetch(`${DB}/${caminho}.json${busca}`, { signal: c.signal, ...o });
   };
+  const AGORA = { '.sv': 'timestamp' }; // o relógio do banco
+  /** várias gravações numa só: ou entram todas, ou nenhuma @param {Record<string, any>} v */
+  const junto = v => banco('', { method: 'PATCH', body: JSON.stringify(v) });
   // sem resposta boa do banco, dá erro: horário que não deu pra ler nunca aparece como livre
-  const lePedidos = async (/** @type {string} */ dia) => {
-    const r = await banco(`pedidos/${dia}`);
-    if (!r.ok) throw new Error('banco: ' + r.status);
-    return clean(await r.json());
+  const le = async (/** @type {string} */ caminho, busca = '') => {
+    const r = await banco(caminho, {}, busca);
+    if (!r.ok) throw Object.assign(new Error('banco: ' + r.status), { status: r.status });
+    return r.json();
   };
+  const leOcupado = async (/** @type {string} */ dia) => clean(await le(`ocupado/${dia}`), ehOcupado);
 
   // ---------- cliente ----------
   // o dia e a hora numa tela só; nome e zap na gaveta que sobe. com pedido em aberto, só o pedido na tela
   const $modal = /** @type {HTMLElement} */ (document.getElementById('modal'));
   const $ = (/** @type {string} */ id) => /** @type {HTMLInputElement} */ (document.getElementById(id));
   let dia = '', hora = '', aviso = '', remarcando = false, tocouDia = false, semVer = false;
-  /** o que a gaveta aberta vai marcar: a tela atrás pode mudar, isto não */ let escolha = { dia: '', hora: '', enviados: [''] };
+  /** o que a gaveta aberta vai marcar: a tela atrás pode mudar, isto não */ let escolha = { dia: '', hora: '', id: '', chave: '' };
+  let semCartao = false; // a última leitura do cartão falhou
+  let trocaTel = false; // a pessoa pediu pra ver o cartão de outro número
   let aba = 'marcar'; // a parte do app na tela: marcar, fidelidade ou barbearia
   let leuMeu = false; // antes da primeira resposta não dá pra saber se já tem pedido, então não se oferece horário
   let vez = 0; // só a última leitura do pedido desenha a tela
   let volta = 0, pintouEm = ''; // a última volta pro app, e o dia em que a tela foi desenhada (hoje e amanhã mudam)
-  /** @type {{ dia: string, hora: string, p: Pedido } | null} */ let meu = null;
-  /** os pedidos de cada dia: sem a chave ainda tá lendo, null não deu pra ler @type {Record<string, Record<string, Pedido> | null>} */
+  /** @type {{ dia: string, hora: string, nome: string, ok: boolean } | null} */ let meu = null;
+  /** as horas ocupadas de cada dia: sem a chave ainda tá lendo, null não deu pra ler @type {Record<string, Record<string, Ocupado> | null>} */
   const agenda = {};
-  const leDia = async (/** @type {string} */ d) => { agenda[d] = await lePedidos(d).catch(() => null); };
+  const leDia = async (/** @type {string} */ d) => { agenda[d] = await leOcupado(d).catch(() => null); };
   const passou = (/** @type {string} */ d, /** @type {string} */ h) => { const hoje = iso(new Date()); return d < hoje || (d === hoje && minutos(h) <= agoraMin()); };
   const livre = (/** @type {string} */ d, /** @type {string} */ h) => !!agenda[d] && !agenda[d][h] && !passou(d, h);
   const vagas = (/** @type {string} */ d, hs = HORAS) => hs.filter(h => livre(d, h)).length;
@@ -94,50 +109,68 @@
   async function meuPedido() {
     const ultimo = (guarda().meus || []).slice(-1)[0];
     if (!ultimo || !ehDia(ultimo.dia) || !ehHora(ultimo.hora) || acabou(ultimo)) return null;
-    const p = (await lePedidos(ultimo.dia))[ultimo.hora];
-    if (p && ultimo.tel && p.tel !== ultimo.tel) return null; // o meu saiu e outra pessoa pegou a hora
-    return p ? { dia: ultimo.dia, hora: ultimo.hora, p } : null;
+    const o = (await leOcupado(ultimo.dia))[ultimo.hora];
+    // sem o meu id, o meu saiu e outra pessoa pegou a hora
+    return o && o.id === ultimo.id ? { dia: ultimo.dia, hora: ultimo.hora, nome: ultimo.nome || guarda().nome || '', ok: o.ok } : null;
   }
 
-  // ---------- fidelidade: os cortes deste aparelho. conta o pedido que o barbeiro confirmou e cuja hora passou
-  const valido = (/** @type {any} */ v) => !!v && ehDia(v.dia) && ehHora(v.hora);
-  const mesmo = (/** @type {any} */ a, /** @type {any} */ b) => a.dia === b.dia && a.hora === b.hora;
-  const cortes = () => /** @type {{ dia: string, hora: string, gratis?: boolean }[]} */ ((guarda().cortes || []).filter(valido));
+  // ---------- fidelidade: o cartão é do WhatsApp da pessoa e mora no banco (cartoes/<número>), só com o número de cortes.
+  // quem soma é a agenda do barbeiro, com a senha dele, depois que o corte confirmado passa. até lá, este celular já mostra
+  const valido = (/** @type {any} */ v) => !!v && ehDia(v.dia) && ehHora(v.hora) && !!v.id;
+  const mesmo = (/** @type {any} */ a, /** @type {any} */ b) => a.id === b.id;
+  const cortes = () => /** @type {{ dia: string, hora: string, id: string, gratis?: boolean }[]} */ ((guarda().cortes || []).filter(valido));
+  const contar = () => /** @type {{ dia: string, hora: string, id: string, tel: string, feito?: boolean }[]} */ ((guarda().contar || []).filter(valido));
   const PREMIO = 10; // com 10 cortes o próximo é grátis; depois do grátis o cartão recomeça do zero
-  const noCartao = () => cortes().length % (PREMIO + 1);
-  const temPraConferir = () => (guarda().contar || []).some(valido); // um corte que já passou e ainda não se sabe se foi confirmado
+  const meuTel = () => (ehTel(guarda().tel || '') ? guarda().tel : '');
+  /** os cortes deste WhatsApp: os do banco e os confirmados que a agenda ainda não somou. null: nunca deu pra ler */
+  const total = () => {
+    const c = guarda().cartao, tel = meuTel();
+    return c && c.tel === tel && Number.isInteger(c.n) ? c.n + contar().filter(v => v.feito && v.tel === tel).length : null;
+  };
+  const noCartao = () => (total() || 0) % (PREMIO + 1);
+  const temPraConferir = () => contar().some(v => !v.feito && v.tel === meuTel()); // um corte que já passou e o barbeiro não confirmou
   const ganhou = () => noCartao() === PREMIO && !temPraConferir();
   /** o pedido que já passou sai de meus e entra na fila de conferir, antes que um pedido novo tome o lugar dele */
   const guardaPassado = () => {
     const g = guarda(), u = (g.meus || []).slice(-1)[0];
     if (!valido(u) || !acabou(u)) return;
-    g.contar = [...(g.contar || []).filter((/** @type {any} */ v) => valido(v) && !mesmo(v, u)), u]; g.meus = [];
+    g.contar = [...contar().filter(v => !mesmo(v, u)), u]; g.meus = [];
     grava(g);
   };
   /** o relógio do celular tava adiantado e um pedido que ainda vai acontecer foi parar na fidelidade: volta a valer */
   const devolveFuturo = () => {
-    const g = guarda(), u = [...(g.cortes || []), ...(g.contar || [])].filter((/** @type {any} */ v) => valido(v) && v.tel && !acabou(v)).slice(-1)[0], outro = (/** @type {any} */ v) => valido(v) && !mesmo(v, u);
+    const g = guarda(), u = contar().filter(v => !acabou(v)).slice(-1)[0];
     if (!u || (g.meus || []).length) return false;
-    g.meus = [u]; g.contar = (g.contar || []).filter(outro); g.cortes = (g.cortes || []).filter(outro);
+    g.meus = [{ ...u, feito: undefined }]; g.contar = contar().filter(v => !mesmo(v, u)); g.cortes = cortes().filter(v => !mesmo(v, u));
     grava(g);
     return true;
   };
   async function contaCortes() {
     if (devolveFuturo() && leuMeu) { leuMeu = false; pintaHoras(); cliente(); } // com o app já aberto, os horários saem da tela até o pedido ser lido
     guardaPassado();
-    const antes = ganhou();
+    const antes = ganhou(), tel = meuTel();
+    // o cartão primeiro: se a agenda somar entre uma leitura e outra, falta um por um instante, nunca sobra
+    const n = tel ? await le(`cartoes/${tel}`).then(v => (Number.isInteger(v) && v >= 0 ? v : 0), () => undefined) : undefined;
     const d = new Date(); d.setDate(d.getDate() - 7); const semana = iso(d); // o barbeiro ainda pode confirmar atrasado
-    for (const v of guarda().contar || []) {
-      const p = valido(v) ? await lePedidos(v.dia).then(ps => ps[v.hora] || null, () => undefined) : null;
-      if (p === undefined) continue; // sem internet: fica pra próxima visita
-      const meuMesmo = p && (!v.tel || p.tel === v.tel);
-      if (meuMesmo && !p.ok && v.dia >= semana) continue;
-      const g = guarda();
-      g.contar = (g.contar || []).filter((/** @type {any} */ x) => valido(x) && !mesmo(x, v));
-      if (meuMesmo && p.ok && acabou(v) && !cortes().some(x => mesmo(x, v))) g.cortes = [...cortes(), { dia: v.dia, hora: v.hora, tel: v.tel, ...(noCartao() === PREMIO ? { gratis: true } : {}) }];
+    /** @type {Record<string, Ocupado | null | undefined>} */ const visto = {};
+    for (const v of contar()) visto[v.id] = await leOcupado(v.dia).then(os => os[v.hora] || null, () => undefined);
+    const g = guarda();
+    semCartao = n === undefined;
+    if (n !== undefined) g.cartao = { tel, n };
+    grava(g);
+    for (const v of contar()) {
+      const o = visto[v.id];
+      if (o === undefined) continue; // sem internet, ou entrou agora na fila: fica pra próxima
+      const g = guarda(), meuMesmo = !!o && o.id === v.id, foi = meuMesmo && o.ok && acabou(v);
+      // no banco já conta: sai da fila. senão espera a agenda somar; sem confirmar em 7 dias, não foi corte
+      const fica = meuMesmo && !o.contou && (foi || v.dia >= semana);
+      const gratis = noCartao() === PREMIO;
+      g.contar = contar().filter(x => !mesmo(x, v)).concat(fica ? [{ ...v, ...(foi ? { feito: true } : {}) }] : []);
+      if (foi && !cortes().some(x => mesmo(x, v))) g.cortes = [...cortes(), { dia: v.dia, hora: v.hora, id: v.id, ...(gratis ? { gratis: true } : {}) }];
       grava(g);
     }
-    if (aba === 'fidelidade' || (aba === 'marcar' && meu && !remarcando && antes !== ganhou())) pinta(); // o recado do WhatsApp fala do corte grátis
+    if (aba === 'fidelidade') { if (!/** @type {any} */ (document.activeElement)?.matches?.('#meuTel')) pinta(); }
+    else if (aba === 'marcar' && meu && !remarcando && antes !== ganhou()) pinta(); // o recado do WhatsApp fala do corte grátis
   }
 
   /** entra: se a tela chega de lado; quem já desenhou o pedido antes de ler não repete */
@@ -225,22 +258,28 @@
       <div class="painel"><p>Não deu pra ver seu pedido. Confere a internet.</p><button class="claro" id="denovo">Tentar de novo</button></div>`;
 
   // o pedido em aberto, como um passe
-  const telaPedido = (/** @type {{ dia: string, hora: string, p: Pedido }} */ m) => `<h1>${m.p.ok ? 'Tá marcado' : 'Quase lá'}</h1>
-      <div id="meu"><section class="passe"><div class="cima"><span class="marca" aria-hidden="true"></span>${porExtenso(m.dia)}<b class="quando">${hhDe(m.hora)}</b>${esc(m.p.nome)}, corte com o ${BARBEIRO}</div>
-        <p class="status ${m.p.ok ? 'ok' : 'espera'}">${m.p.ok ? `${ic('ok')} Confirmado` : `Falta o ${BARBEIRO} confirmar`}</p></section>
+  const telaPedido = (/** @type {{ dia: string, hora: string, nome: string, ok: boolean }} */ m) => `<h1>${m.ok ? 'Tá marcado' : 'Quase lá'}</h1>
+      <div id="meu"><section class="passe"><div class="cima"><span class="marca" aria-hidden="true"></span>${porExtenso(m.dia)}<b class="quando">${hhDe(m.hora)}</b>${esc(m.nome)}, corte com o ${BARBEIRO}</div>
+        <p class="status ${m.ok ? 'ok' : 'espera'}">${m.ok ? `${ic('ok')} Confirmado` : `Falta o ${BARBEIRO} confirmar`}</p></section>
       <div class="acoes"><a class="botao principal" id="zap" target="_blank" rel="noopener" href="https://wa.me/${ZAP}?text=${encodeURIComponent(
-        `Oi! Pedi corte na Varanda Barber ${rotulo(m.dia)} às ${hhDe(m.hora)} (${m.p.nome}). ${ganhou() && !acabou(m) ? 'É o meu corte grátis da fidelidade. ' : ''}Aceita aqui: ${location.origin}${location.pathname}?admin&pedido=${m.dia}/${m.hora}`,
-      )}">${ic('zap')} ${m.p.ok ? 'Falar com' : 'Avisar'} o ${BARBEIRO} no WhatsApp</a>
+        `Oi! Pedi corte na Varanda Barber ${rotulo(m.dia)} às ${hhDe(m.hora)} (${m.nome}). ${ganhou() && !acabou(m) ? 'É o meu corte grátis da fidelidade. ' : ''}Aceita aqui: ${location.origin}${location.pathname}?admin&pedido=${m.dia}/${m.hora}`,
+      )}">${ic('zap')} ${m.ok ? 'Falar com' : 'Avisar'} o ${BARBEIRO} no WhatsApp</a>
       <button class="link" id="remarca">Remarcar</button></div></div>`;
 
   const telaFidelidade = () => {
-    const cs = cortes().sort((a, b) => (a.dia + a.hora < b.dia + b.hora ? 1 : -1)), n = noCartao(), falta = PREMIO - n, nome = guarda().nome || '';
+    const tel = meuTel(), t = total(), cs = cortes().sort((a, b) => (a.dia + a.hora < b.dia + b.hora ? 1 : -1)), nome = guarda().nome || '';
+    if (!tel || trocaTel) return `<h1>Fidelidade</h1>
+      <div class="painel"><p>Com ${PREMIO} cortes, o próximo é grátis. Põe seu WhatsApp pra ver seu cartão.</p>
+        <form id="verCartao" novalidate><label>Seu WhatsApp, com DDD<input id="meuTel" type="tel" inputmode="numeric" maxlength="16" autocomplete="tel-national"></label>
+        <button class="principal">Ver meu cartão</button><p class="erro" id="erroTel" role="alert"></p></form></div>`;
+    const n = noCartao(), falta = PREMIO - n;
     const premio = temPraConferir() ? `Falta o ${BARBEIRO} confirmar seu último corte` : `${ic('ok')} ${meu && !acabou(meu) ? `O de ${rotulo(meu.dia)} é grátis` : 'O próximo é grátis'}`;
     return `<h1>Fidelidade</h1>
-      <section class="passe fiel"><div class="cima"><span class="marca" aria-hidden="true"></span><span class="nome">${esc(nome) || 'Seu cartão'}</span><b class="quando">${n}</b>de ${PREMIO} cortes
+      <section class="passe fiel"><div class="cima"><span class="marca" aria-hidden="true"></span><span class="nome">${esc(nome) || 'Seu cartão'}</span><b class="quando">${t === null ? '…' : n}</b>de ${PREMIO} cortes
         <div class="selos" aria-hidden="true">${Array.from({ length: PREMIO }, (_, i) => `<i${i < n ? ' class="feito"' : ''}></i>`).join('')}</div></div>
-        <p class="status${ganhou() ? ' ok' : ''}">${falta ? `${falta === 1 ? 'Falta 1 corte' : `Faltam ${falta} cortes`} pro seu corte grátis` : premio}</p></section>
-      <p class="nota">Cada corte que o ${BARBEIRO} confirma entra aqui depois do horário. Com ${PREMIO}, o próximo é grátis. Fica guardado neste celular.</p>
+        <p class="status${ganhou() ? ' ok' : ''}">${t === null ? (semCartao ? 'Não deu pra ver seu cartão. Confere a internet.' : 'Buscando seu cartão') : falta ? `${falta === 1 ? 'Falta 1 corte' : `Faltam ${falta} cortes`} pro seu corte grátis` : premio}</p></section>
+      <p class="nota">Cada corte que o ${BARBEIRO} confirma entra aqui depois do horário. Com ${PREMIO}, o próximo é grátis.</p>
+      <p class="nota">O cartão é do WhatsApp ${telBonito(tel)}: em outro celular, é só pôr o número. <button class="link" id="trocaTel">Trocar número</button></p>
       <div class="resto">${cs.length ? `<ul class="cortes">${cs.map(c => `<li>${c.gratis ? 'Corte grátis' : `Corte com o ${BARBEIRO}`}<span>${rotulo(c.dia)}/${c.dia.slice(0, 4)}</span></li>`).join('')}</ul>` : ''}</div>`;
   };
 
@@ -277,7 +316,7 @@
   const fundo = (/** @type {boolean} */ parado) => { for (const e of [document.querySelector('header'), $app, $barra]) e?.toggleAttribute('inert', parado); document.body.classList.toggle('parado', parado); };
   function abreGaveta() {
     const g = guarda();
-    escolha = { dia, hora, enviados: [] };
+    escolha = { dia, hora, id: sorteia(), chave: sorteia() };
     $modal.innerHTML = `<form class="gaveta" role="dialog" aria-modal="true" aria-labelledby="titulo" novalidate><button type="button" class="fecha" id="fecha" aria-label="fechar"></button>
       <h2 id="titulo">${porExtenso(dia)} às ${hhDe(hora)}</h2>
       <label>Seu nome<input id="nome" maxlength="40" autocomplete="given-name" value="${esc(g.nome || '')}"></label>
@@ -292,10 +331,9 @@
 
   async function confirma() {
     const nome = $('nome').value.trim();
-    // o zap com DDD, só os números (sem o 55 e sem o 0 da operadora)
-    const tel = $('tel').value.replace(/\D/g, '').replace(/^0+/, '').replace(/^55(?=\d{10,11}$)/, '');
+    const tel = telCerto($('tel').value);
     if (!nome) return erro('Falta o nome');
-    if (!/^\d{10,11}$/.test(tel)) return erro('Falta o WhatsApp com DDD');
+    if (!ehTel(tel)) return erro('Falta o WhatsApp com DDD');
     const g = guarda(); g.nome = nome; g.tel = tel; grava(g);
     // um toque só: enquanto grava, o botão não responde
     $('confirma').disabled = true; erro('');
@@ -303,27 +341,25 @@
   }
 
   async function marca(/** @type {string} */ nome, /** @type {string} */ tel) {
-    const { dia: d, hora: h, enviados } = escolha;
+    const { dia: d, hora: h, id, chave } = escolha;
     if (passou(d, h)) return perdeu('Esse horário já passou, escolhe outro');
-    enviados.push(nome + tel);
-    const r = await banco(`pedidos/${d}/${h}`, { method: 'PUT', body: JSON.stringify({ nome, tel, em: { '.sv': 'timestamp' } }) }).catch(() => null);
+    const r = await junto({ [`agenda/${d}/${h}`]: { nome, tel, chave, em: AGORA }, [`ocupado/${d}/${h}`]: { id, em: AGORA } }).catch(() => null);
     const semRede = () => { $('confirma').disabled = false; erro('Sem conexão, tenta de novo'); };
     if (!r || (!r.ok && r.status !== 401)) return semRede();
     if (!r.ok) {
       await leDia(d);
       if (!agenda[d]) return semRede();
       // a resposta de antes pode ter se perdido com o pedido já gravado: se quem tá na hora sou eu, valeu
-      const p = agenda[d]?.[h];
-      if (!p || !enviados.includes(p.nome + p.tel)) return perdeu('Esse horário acabou de sair, escolhe outro');
+      if (agenda[d]?.[h]?.id !== id) return perdeu('Esse horário acabou de sair, escolhe outro');
     }
     if (!remarcando) guardaPassado(); // o corte de antes, com o app aberto desde então, ainda conta
     // o pedido novo fica guardado antes de tudo; o horário velho só sai depois
     const g = guarda(), velho = (g.meus || []).slice(-1)[0], ehNovo = (/** @type {any} */ v) => v.dia === d && v.hora === h;
-    g.meus = [{ dia: d, hora: h, tel }];
+    g.meus = [{ dia: d, hora: h, tel, nome, id, chave }];
     g.soltar = (g.soltar || []).filter((/** @type {any} */ v) => !ehNovo(v));
-    if (remarcando && meu && velho && !ehNovo(velho)) g.soltar.push({ ...velho, em: velho.dia === meu.dia && velho.hora === meu.hora ? meu.p.em : 0 });
+    if (remarcando && meu && velho && !ehNovo(velho)) g.soltar.push(velho);
     grava(g);
-    meu = { dia: d, hora: h, p: agenda[d]?.[h] || { nome, tel, em: 0, ...clean({ [h]: await r.json().catch(() => null) })[h] } };
+    meu = { dia: d, hora: h, nome, ok: false };
     remarcando = semVer = false; hora = '';
     fechaGaveta(true);
     pinta(true); // já mostra o pedido: com internet lenta, os horários ficavam na tela e dava pra marcar de novo
@@ -332,27 +368,25 @@
     await soltaVelhos();
   }
 
-  // remarcou e o horário velho não saiu do banco (caiu a internet): tenta de novo na próxima visita. o em, a hora
-  // exata em que aquele pedido foi feito, garante que só sai ele, nunca um pedido novo no mesmo horário
+  // remarcou e o horário velho não saiu do banco (caiu a internet): tenta de novo na próxima visita. só sai com a chave
+  // daquele pedido, que mora neste celular, e só se o id ainda é o dele: nunca um pedido novo no mesmo horário
   async function soltaVelhos() {
-    const lista = () => /** @type {{ dia: string, hora: string, em: number }[]} */ (guarda().soltar || []);
+    const lista = () => /** @type {{ dia: string, hora: string, id: string, chave: string }[]} */ ((guarda().soltar || []).filter(valido));
     for (const v of lista()) {
-      const eEsse = (/** @type {{ dia: string, hora: string }} */ x) => x.dia === v.dia && x.hora === v.hora;
       try {
-        if (v.em && ehDia(v.dia) && ehHora(v.hora) && (await lePedidos(v.dia))[v.hora]?.em === v.em) {
-          if (!lista().some(eEsse)) continue; // enquanto lia, a pessoa voltou pra esse horário
-          if (!(await banco(`pedidos/${v.dia}/${v.hora}`, { method: 'DELETE' })).ok) continue;
+        if ((await leOcupado(v.dia))[v.hora]?.id === v.id) {
+          const onde = `${v.dia}/${v.hora}`;
+          if (!(await junto({ [`agenda/${onde}`]: null, [`ocupado/${onde}`]: null, [`largou/${onde}`]: v.chave })).ok) continue;
         }
-        const g = guarda(); g.soltar = lista().filter(x => !eEsse(x)); grava(g);
+        const g = guarda(); g.soltar = lista().filter(x => !mesmo(x, v)); grava(g);
       } catch {}
     }
   }
 
   // ---------- barbeiro ----------
-  // a senha do Luique mora só no banco, como chave de senhas/ (ninguém lê esse nó). o link ?admin&criar cria
-  // a primeira e única; depois, entrar é provar a senha gravando em entradas/<senha>, e aceitar grava o ok junto
-  // com aceites/<dia>/<hora> = { s: senha, em: agora }, numa gravação só: as regras conferem a senha e que o
-  // aceite é dessa mesma gravação
+  // a senha do Luique mora só no banco, como chave de senhas/ (ninguém lê esse nó). o link ?admin&criar cria a primeira e
+  // única; depois, entrar é provar a senha gravando em entradas/<senha>. nome e telefone (agenda/<dia>) só se lê mandando
+  // a senha na busca, e confirmar ou somar um corte leva junto a prova = { s: senha, em: agora, alvo }, na mesma gravação
   const senhaOk = (/** @type {string} */ s) => s.length >= 6 && !/[.$#[\]/]/.test(s);
   const minhaSenha = () => guarda().senha || '';
   const prova = (/** @type {string} */ s) =>
@@ -383,25 +417,68 @@
     await barbeiro();
   }
 
+  const leAgenda = async (/** @type {string} */ dia) => {
+    const [ps, os] = await Promise.all([le(`agenda/${dia}`, `?${new URLSearchParams({ orderBy: '"$key"', endAt: JSON.stringify('~~' + minhaSenha()) })}`), leOcupado(dia)]);
+    return Object.entries(clean(ps, ehPedido)).sort(([a], [b]) => (a < b ? -1 : 1)).map(([hora, p]) => ({ dia, hora, ...p, ok: !!os[hora]?.ok, contou: !!os[hora]?.contou }));
+  };
+  /** grava com a prova da senha. a prova de antes sai primeiro: no banco, uma prova usada não serve de novo */
+  const comSenha = async (/** @type {{ dia: string, hora: string }} */ { dia, hora }, /** @type {Record<string, any>} */ v, mais = {}) => {
+    await banco('prova', { method: 'DELETE' });
+    return junto({ ...v, prova: { s: minhaSenha(), em: AGORA, alvo: `${dia} ${hora}`, ...mais } });
+  };
+  const sai = () => { const g = guarda(); delete g.senha; grava(g); portaria(false, 'a senha mudou: entra de novo'); };
+
   async function barbeiro() {
     if (!minhaSenha()) return portaria(criando);
-    const dias = proximosDias();
-    const todos = await Promise.all(dias.map(lePedidos)).catch(() => null);
-    if (!todos) return void ($app.innerHTML = `<div class="tela"><h1>Agenda do ${BARBEIRO}</h1><section class="painel"><p>Não deu pra ver os pedidos. Confere a internet.</p><button class="claro" id="denovo">Tentar de novo</button></section></div>`);
+    /** @type {any} */ let falha;
+    const pedidos = await Promise.all(proximosDias().map(leAgenda)).then(ds => ds.flat(), e => { falha = e; return null; });
+    if (falha?.status === 401) return sai();
+    if (!pedidos) return void ($app.innerHTML = `<div class="tela"><h1>Agenda do ${BARBEIRO}</h1><section class="painel"><p>Não deu pra ver os pedidos. Confere a internet.</p><button class="claro" id="denovo">Tentar de novo</button></section></div>`);
     // na ordem do horário, de cima pra baixo; o pedido que veio pelo zap (&pedido=) fica marcado
-    const linhas = dias.flatMap((d, i) => Object.keys(todos[i]).sort().map(h => [h, todos[i][h]]).map(([h, p]) => `<div class="pedido ${p.ok ? 'ok' : 'espera'}${alvoZap === d + '/' + h ? ' alvo' : ''}">
-      <span>${rotulo(d)} ${hhDe(h)} · ${esc(p.nome)}${p.tel ? `<br><a class="tel" href="https://wa.me/55${p.tel}" target="_blank" rel="noopener">${ic('zap')} ${telBonito(p.tel)}</a>` : ''}</span>
-      ${p.ok ? `<span class="status ok">${ic('ok')} aceito</span>` : `<button data-aceita="${d}/${h}">${ic('ok')} aceitar</button>`}</div>`));
+    const linhas = pedidos.map(p => `<div class="pedido ${p.ok ? 'ok' : 'espera'}${alvoZap === p.dia + '/' + p.hora ? ' alvo' : ''}">
+      <span>${rotulo(p.dia)} ${hhDe(p.hora)} · ${esc(p.nome)}${p.tel ? `<br><a class="tel" href="https://wa.me/55${p.tel}" target="_blank" rel="noopener">${ic('zap')} ${telBonito(p.tel)}</a>` : ''}<small data-cartao="${p.dia}/${p.hora}"></small></span>
+      ${p.ok ? `<span class="status ok">${ic('ok')} aceito</span>` : `<button data-aceita="${p.dia}/${p.hora}">${ic('ok')} aceitar</button>`}</div>`);
     const rola = scrollY;
     $app.innerHTML = `<div class="tela"><h1>Agenda do ${BARBEIRO}</h1><section class="painel">${linhas.join('') || '<p class="vazio">nenhum pedido ainda</p>'}
       <p class="erro" id="erro" role="alert"></p></section></div>`;
     scrollTo(0, rola); // aceitou um, continua onde tava
+    somaCortes(pedidos).then(() => mostraCartoes(pedidos)).catch(() => {});
+  }
+
+  /** o corte confirmado que já passou entra no cartão da pessoa. a agenda soma sozinha, dos últimos 7 dias até agora */
+  let somando = false;
+  async function somaCortes(/** @type {Awaited<ReturnType<typeof leAgenda>>} */ pedidos) {
+    if (somando) return;
+    somando = true;
+    try {
+      const passados = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setHours(12); d.setDate(d.getDate() - 7 + i); return iso(d); });
+      const velhos = (await Promise.all(passados.map(leAgenda))).flat();
+      for (const p of [...velhos, ...pedidos]) {
+        if (!p.ok || p.contou || !p.tel || !acabou(p)) continue;
+        // um de cada vez, e cada um só entra uma vez: a hora fica marcada na mesma gravação que soma
+        const r = await comSenha(p, { [`ocupado/${p.dia}/${p.hora}/contou`]: true, [`cartoes/${p.tel}`]: { '.sv': { increment: 1 } } }, { tel: p.tel });
+        if (r.ok) p.contou = true;
+      }
+    } finally { somando = false; }
+  }
+
+  /** em cada pedido, em que corte do cartão a pessoa está, pra quem corta saber do grátis sem perguntar */
+  async function mostraCartoes(/** @type {Awaited<ReturnType<typeof leAgenda>>} */ pedidos) {
+    /** @type {Record<string, number>} */ const n = {};
+    await Promise.all([...new Set(pedidos.map(p => p.tel).filter(Boolean))].map(async t => { n[t] = (await le(`cartoes/${t}`)) || 0; }));
+    for (const p of pedidos) {
+      const el = /** @type {HTMLElement | null} */ ($app.querySelector(`[data-cartao="${p.dia}/${p.hora}"]`));
+      if (!el || !(p.tel in n) || p.contou) continue;
+      const lugar = n[p.tel]++ % (PREMIO + 1); // o pedido de cima conta antes do de baixo
+      el.textContent = lugar === PREMIO ? 'Corte grátis' : `${lugar + 1}º de ${PREMIO} no cartão`;
+      el.classList.toggle('gratis', lugar === PREMIO);
+    }
   }
 
   async function aceita(/** @type {string} */ alvo) {
-    const [d, h] = alvo.split('/');
-    const r = await banco('', { method: 'PATCH', body: JSON.stringify({ [`pedidos/${d}/${h}/ok`]: true, [`aceites/${d}/${h}`]: { s: minhaSenha(), em: { '.sv': 'timestamp' } } }) }).catch(() => null);
-    if (r?.status === 401) { const g = guarda(); delete g.senha; grava(g); return portaria(false, 'a senha mudou: entra de novo'); }
+    const [dia, hora] = alvo.split('/');
+    const r = await comSenha({ dia, hora }, { [`ocupado/${dia}/${hora}/ok`]: true }).catch(() => null);
+    if (r?.status === 401 && !(await prova(minhaSenha()))) return sai();
     if (!r || !r.ok) return erro('não deu, tenta de novo');
     await barbeiro();
   }
@@ -419,13 +496,22 @@
     if (b.id === 'entra') return entra();
     if (b.id === 'criaSenha') return criaSenha();
     if (b.id === 'denovo') return ehBarbeiro ? barbeiro() : cliente();
-    if (b.dataset.aba) { const nova = b.dataset.aba !== aba; aba = b.dataset.aba; pinta(nova); if (aba === 'fidelidade') contaCortes(); if (!nova) scrollTo({ top: 0, behavior: 'smooth' }); }
+    if (b.dataset.aba) { const nova = b.dataset.aba !== aba; aba = b.dataset.aba; trocaTel = false; pinta(nova); if (aba === 'fidelidade') contaCortes(); if (!nova) scrollTo({ top: 0, behavior: 'smooth' }); }
     else if (b.dataset.dia) { dia = b.dataset.dia; hora = ''; aviso = ''; tocouDia = true; pinta(); leDia(dia).then(confere); }
     else if (b.dataset.hora) { if (passou(dia, b.dataset.hora)) return perdeu('Esse horário já passou, escolhe outro'); hora = b.dataset.hora; aviso = ''; pinta(); }
+    else if (b.id === 'trocaTel') { trocaTel = true; pinta(); $('meuTel').focus(); }
     else if (b.id === 'marcar') abreGaveta();
     else if (b.id === 'fecha') fechaGaveta();
     else if (b.id === 'remarca') { remarcando = true; dia = aviso = ''; cliente(); }
     else if (b.id === 'volta') { remarcando = false; hora = aviso = ''; pinta(true); cliente(false); }
+  });
+  document.body.addEventListener('submit', e => {
+    if (/** @type {HTMLElement} */ (e.target).id !== 'verCartao') return;
+    e.preventDefault();
+    const tel = telCerto($('meuTel').value);
+    if (!ehTel(tel)) return void ($('erroTel').textContent = 'Falta o WhatsApp com DDD');
+    const g = guarda(); g.tel = tel; grava(g);
+    trocaTel = false; $('meuTel').blur(); pinta(); contaCortes();
   });
   // o Enter do teclado do celular também confirma; tocar fora da gaveta ou o Esc fecha
   $modal.addEventListener('submit', e => { e.preventDefault(); if (!$('confirma').disabled) confirma(); });
