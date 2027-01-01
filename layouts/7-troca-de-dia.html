@@ -231,8 +231,8 @@ input { display: block; width: 100%; height: 56px; margin-top: 5px; padding: 0 1
 /* só deste teste */
 #barra { grid-template-columns: repeat(4, 1fr); }
 #dica { margin: -6px 20px 10px; color: var(--menta); }
-.palco { position: relative; overflow: clip; overflow-clip-margin: 2px; }
-.sai { position: absolute; inset: 0 0 auto; pointer-events: none; }
+.palco { position: relative; overflow: clip; margin: 0 -20px; padding: 0 20px; }
+.sai { position: absolute; inset: 0 20px auto; pointer-events: none; }
 .dias { position: relative; }
 #luz { position: absolute; z-index: 0; border-radius: 16px; pointer-events: none; background: #0a1610; box-shadow: 0 0 0 3px #e9fff2, 0 0 18px 3px #8df0b566; }
 .dias button { position: relative; z-index: 1; }
@@ -247,7 +247,7 @@ input { display: block; width: 100%; height: 56px; margin-top: 5px; padding: 0 1
 <script>
 {
   const $ = id => document.getElementById(id), HORAS = Array.from({ length: 20 }, (_, i) => 9 + i / 2), SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
-  const DICAS = { desliza: 'Os horários vêm do lado do dia que você tocou.', cascata: 'Os horários aparecem um atrás do outro.', vira: 'Cada horário vira, como placa de rodoviária.', luz: 'A luz corre de um dia pro outro e os horários só trocam.' };
+  const DICAS = { desliza: 'Os horários vêm do lado do dia.', cascata: 'Os horários aparecem um atrás do outro.', vira: 'Cada horário vira, como placa de rodoviária.', luz: 'A luz corre de um dia pro outro.' };
   const cheias = [[1, 4, 5, 9, 12], [0, 3, 10], [2, 6, 7, 8, 15, 16], [], [5, 11, 13, 14], [0, 1, 2, 9, 17]]; // horários inventados
   const dias = []; for (const d = new Date(); dias.length < 6; d.setDate(d.getDate() + 1)) if (d.getDay()) dias.push({ n: d.getDate(), s: d.toDateString() === new Date().toDateString() ? 'hoje' : SEMANA[d.getDay()] });
   const parado = matchMedia('(prefers-reduced-motion: reduce)'), SUAVE = 'cubic-bezier(.2, .8, .3, 1)';
