@@ -302,3 +302,10 @@ Então('os horários entram pela direita', ({ mundo }) => expect(mundo.andou).to
 Então('os horários entram pela esquerda', ({ mundo }) => expect(mundo.andou).toEqual({ entra: ['translateX(-60%)', 'none'], sai: ['none', 'translateX(60%)'], blocos: 2 }));
 Então('os horários trocam parados', ({ mundo }) => expect(mundo.andou).toEqual({ blocos: 1 }));
 Então('no fim só ficam os horários do dia escolhido', async ({ mundo }) => { await expect(mundo.p.locator('.lado')).toHaveCount(1); await expect(mundo.p.locator('[data-dia]').nth(1)).toHaveAttribute('aria-pressed', 'true'); });
+const botaoHora = (/** @type {any} */ mundo, /** @type {string} */ h) => mundo.p.getByRole('button', { name: h, exact: true });
+Quando(/^(\w+) toca no horário das (\d+:\d+)$/, ({ mundo }, _quem, h) => botaoHora(mundo, h).click());
+Então(/^o horário das (\d+:\d+) está escolhido e dá pra marcar$/, async ({ mundo }, h) => {
+  await expect(botaoHora(mundo, h)).toHaveAttribute('aria-pressed', 'true'); await expect(mundo.p.locator('.escolhida')).toContainText(h);
+  await expect(mundo.p.locator('[data-hora][aria-pressed="true"]')).toHaveCount(1);
+});
+Então('nenhum horário está escolhido', async ({ mundo }) => { await expect(mundo.p.locator('[data-hora][aria-pressed="true"]')).toHaveCount(0); await expect(mundo.p.locator('.escolhida')).toHaveCount(0); });

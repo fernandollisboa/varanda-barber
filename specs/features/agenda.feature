@@ -308,6 +308,15 @@ Funcionalidade: Agendar corte na Varanda
     E Ana abre o link
     Então Ana vê "Confirmado"
 
+  Cenário: tocar de novo no horário desmarca
+    Quando Ana abre o link
+    E Ana toca no horário das 10:00
+    Então o horário das 10:00 está escolhido e dá pra marcar
+    Quando Ana toca no horário das 10:00
+    Então nenhum horário está escolhido
+    Quando Ana toca no horário das 11:00
+    Então o horário das 11:00 está escolhido e dá pra marcar
+
   Cenário: trocar de dia desliza os horários pro lado certo
     Quando Ana abre o link
     E Ana toca no dia seguinte
