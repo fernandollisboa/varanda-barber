@@ -229,13 +229,13 @@
       <div id="meu"><section class="passe"><div class="cima"><span class="marca" aria-hidden="true"></span>${porExtenso(m.dia)}<b class="quando">${hhDe(m.hora)}</b>${esc(m.p.nome)}, corte com o ${BARBEIRO}</div>
         <p class="status ${m.p.ok ? 'ok' : 'espera'}">${m.p.ok ? `${ic('ok')} Confirmado` : `Falta o ${BARBEIRO} confirmar`}</p></section>
       <div class="acoes"><a class="botao principal" id="zap" target="_blank" rel="noopener" href="https://wa.me/${ZAP}?text=${encodeURIComponent(
-        `Oi! Pedi corte na Varanda Barber ${rotulo(m.dia)} às ${hhDe(m.hora)} (${m.p.nome}). ${ganhou() ? 'É o meu corte grátis da fidelidade. ' : ''}Aceita aqui: ${location.origin}${location.pathname}?admin&pedido=${m.dia}/${m.hora}`,
+        `Oi! Pedi corte na Varanda Barber ${rotulo(m.dia)} às ${hhDe(m.hora)} (${m.p.nome}). ${ganhou() && !acabou(m) ? 'É o meu corte grátis da fidelidade. ' : ''}Aceita aqui: ${location.origin}${location.pathname}?admin&pedido=${m.dia}/${m.hora}`,
       )}">${ic('zap')} ${m.p.ok ? 'Falar com' : 'Avisar'} o ${BARBEIRO} no WhatsApp</a>
       <button class="link" id="remarca">Remarcar</button></div></div>`;
 
   const telaFidelidade = () => {
     const cs = cortes().sort((a, b) => (a.dia + a.hora < b.dia + b.hora ? 1 : -1)), n = noCartao(), falta = PREMIO - n, nome = guarda().nome || '';
-    const premio = temPraConferir() ? `Falta o ${BARBEIRO} confirmar seu último corte` : `${ic('ok')} ${meu ? `O de ${rotulo(meu.dia)} é grátis` : 'O próximo é grátis'}`;
+    const premio = temPraConferir() ? `Falta o ${BARBEIRO} confirmar seu último corte` : `${ic('ok')} ${meu && !acabou(meu) ? `O de ${rotulo(meu.dia)} é grátis` : 'O próximo é grátis'}`;
     return `<h1>Fidelidade</h1>
       <section class="passe fiel"><div class="cima"><span class="marca" aria-hidden="true"></span><span class="nome">${esc(nome) || 'Seu cartão'}</span><b class="quando">${n}</b>de ${PREMIO} cortes
         <div class="selos" aria-hidden="true">${Array.from({ length: PREMIO }, (_, i) => `<i${i < n ? ' class="feito"' : ''}></i>`).join('')}</div></div>

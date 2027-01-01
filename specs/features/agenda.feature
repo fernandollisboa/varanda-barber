@@ -243,11 +243,24 @@ Funcionalidade: Agendar corte na Varanda
     Então o cartão tem 9 de 10
     E aparece "Falta 1 corte pro seu corte grátis"
 
-  Cenário: com 10 cortes o próximo é grátis, e o Luique fica sabendo no WhatsApp
+  Cenário: com 10 cortes o próximo é grátis
+    Dado que Ana já fez 10 cortes
+    Quando Ana abre o link
+    E Ana abre a parte "Fidelidade"
+    Então o cartão tem 10 de 10
+    E aparece "O próximo é grátis"
+
+  Cenário: marcando o corte grátis, o Luique fica sabendo no WhatsApp
     Dado que Ana já fez 10 cortes
     Quando Ana marca o horário de 10h de hoje
     Então a mensagem pro Luique diz "É o meu corte grátis da fidelidade"
-    Quando Ana abre a parte "Fidelidade"
+
+  Cenário: o décimo corte, já feito, não é o grátis
+    Dado que Ana já fez 9 cortes
+    Quando Ana marca o horário de 10h de hoje
+    E o Luique confirma o pedido das 10h de hoje
+    E são 15h
+    E Ana abre a parte "Fidelidade"
     Então o cartão tem 10 de 10
     E aparece "O próximo é grátis"
 

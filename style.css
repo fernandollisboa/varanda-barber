@@ -132,6 +132,7 @@ input { display: block; width: 100%; height: 56px; margin-top: 5px; padding: 0 1
 .selos .feito { border: 0; background: #17392d; }
 .selos .feito::before { content: ''; height: 34px; aspect-ratio: 309 / 400; background: #a9f0c8; -webkit-mask: url(logo.png) center / contain no-repeat; mask: url(logo.png) center / contain no-repeat; }
 .fiel .status:not(.ok)::before { display: none; }
+.fiel .status.ok { font-size: min(28px, 7vw); }
 .nota { margin: 14px 20px 0; color: #d3e3d9; }
 .cortes { margin: 16px 20px 0; padding: 0; list-style: none; color: #fff; }
 .cortes li { display: flex; justify-content: space-between; gap: 12px; padding: 13px 0; border-top: 1px solid #ffffff2b; }
