@@ -18,4 +18,11 @@ o mapa está no README.
 
 ## comandos
 
-`npm run dev` · `npm test` · `npm run regras` (o banco de verdade, no emulador do Firebase; precisa de Java) · `npm run qualidade` (verde antes de subir) · `npm run lighthouse` (desempenho, mínimo 98 no `lighthouserc.json`; o CI cobra).
+`npm run dev` · `npm test` (os cenários, no navegador) · `npm run unidade` (menos de 1 s, sem navegador nem `npm ci`) · `npm run regras` (o banco de verdade, no emulador do Firebase; precisa de Java) · `npm run qualidade` (verde antes de subir) · `npm run lighthouse` (desempenho, mínimo 98 no `lighthouserc.json`; o CI cobra).
+
+## onde o teste entra
+
+- a pessoa vê ou toca: cenário em `specs/features/`, com as palavras de quem usa.
+- é conta, data, formato ou decisão com entrada e saída: unidade em `specs/unidade/`. o `_recorte.mjs` pega a função do `app.js` pelo
+  nome, então ela precisa começar com 2 espaços e `const nome =` ou `function nome(`.
+- é regra do banco: `specs/regras.cjs`. bug corrigido ganha teste no lugar mais simples que pegaria ele.

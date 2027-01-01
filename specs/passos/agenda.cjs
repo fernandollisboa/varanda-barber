@@ -309,3 +309,9 @@ Então(/^o horário das (\d+:\d+) está escolhido e dá pra marcar$/, async ({ m
   await expect(mundo.p.locator('[data-hora][aria-pressed="true"]')).toHaveCount(1);
 });
 Então('nenhum horário está escolhido', async ({ mundo }) => { await expect(mundo.p.locator('[data-hora][aria-pressed="true"]')).toHaveCount(0); await expect(mundo.p.locator('.escolhida')).toHaveCount(0); });
+const MALDADE = '<img src=x onerror="window.pegou=1">';
+Dado('que alguém mal-intencionado pediu o horário de 10h com código no nome', ({ mundo }) => { mundo.banco.pede(HOJE, hora(10), MALDADE); });
+Então('o nome aparece escrito como foi digitado e nenhum código rodou', async ({ mundo }) => {
+  await expect(mundo.p.locator('.pedido')).toContainText(MALDADE); await expect(mundo.p.locator('.pedido img')).toHaveCount(0);
+  expect(await mundo.p.evaluate(() => /** @type {any} */ (window).pegou)).toBeUndefined();
+});

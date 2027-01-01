@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "node specs/dev.cjs",
     "test": "bddgen -c specs/playwright.config.cjs && playwright test -c specs/playwright.config.cjs",
-    "qualidade": "node --check app.js && node --check sw.js && node specs/regras.cjs && npm test",
+    "unidade": "node --test --test-reporter=spec \"specs/unidade/*.test.mjs\"",
+    "qualidade": "node --check app.js && node --check sw.js && npm run unidade && node specs/regras.cjs && npm test",
     "regras": "npx --yes firebase-tools@16.0.1 emulators:exec --only database --project demo-varanda \"node specs/regras.cjs\"",
     "lighthouse": "npx --yes @lhci/cli@0.18.0 autorun"
   },
