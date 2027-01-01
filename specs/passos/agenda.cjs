@@ -267,3 +267,19 @@ Então('nem nome nem telefone aparecem pra quem não tem a senha', ({ mundo }) =
 });
 Então('ele vê o pedido de {word} já aceito', async ({ mundo }, quem) => { await expect(mundo.p.locator('.pedido', { hasText: quem })).toContainText('aceito'); await mundo.p.waitForTimeout(400); });
 Quando('são {int}h no celular de {word}', ({ mundo }, h, quem) => mundo.abas[quem].context().clock.setSystemTime(Date.parse(`${HOJE}T${h}:00:00-03:00`)));
+const cortou = (/** @type {any} */ mundo, /** @type {string} */ dia) => { mundo.banco.pede(dia, hora(10), 'Ana', TEL); mundo.banco.ocupado[dia].h1000.ok = true; };
+Dado('que Ana cortou há 20 dias e o Luique tinha confirmado', ({ mundo }) => cortou(mundo, '2026-02-18'));
+Dado('que Ana cortou em 5 dias seguidos e o Luique tinha confirmado', ({ mundo }) => { for (const d of ['03', '04', '05', '06', '07']) cortou(mundo, '2026-03-' + d); });
+Dado('que o cartão de {string} tem {int} cortes', ({ mundo }, tel, n) => { mundo.banco.cartoes[tel] = n; });
+Quando('{word} troca o número do cartão pra {string}', async ({ mundo }, _quem, tel) => {
+  await mundo.p.getByRole('button', { name: 'Trocar número' }).click();
+  await mundo.p.getByLabel('Seu WhatsApp, com DDD').fill(tel);
+  await mundo.p.getByRole('button', { name: 'Ver meu cartão' }).click();
+});
+Quando('{word} escolhe 10h de hoje e confirma, sem resposta', async ({ mundo }, quem) => {
+  await escolhe(await mundo.abre(quem), 10, { nome: quem });
+  await expect(mundo.p.locator('#erro')).toContainText('Sem conexão');
+  expect(mundo.banco.ocupado[HOJE]?.h1000).toBeTruthy(); // gravou mesmo assim
+});
+Quando('{word} fecha a gaveta', ({ mundo }) => mundo.p.keyboard.press('Escape'));
+Então('no banco, ninguém pediu 10h de hoje', ({ mundo }) => expect.poll(() => mundo.banco.ocupado[HOJE]?.h1000 || mundo.banco.agenda[HOJE]?.h1000 || null).toBe(null));

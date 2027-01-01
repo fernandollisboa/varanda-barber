@@ -1,6 +1,6 @@
 // o Firebase em memória, com as regras do database.rules.json. responde(método, caminho, busca, corpo) → { status, corpo }
 // o specs/regras.cjs roda os mesmos casos aqui e nas regras de verdade: mexeu numa, mexa na outra
-const DIA = /^20\d{2}-[01]\d-[0-3]\d$/, HORA = /^h(09|1[0-8])(00|30)$/, TEL = /^[1-9]\d{9,10}$/, HEX = /^[0-9a-f]{32}$/, SENHA_OK = /^[^/]{6,60}$/;
+const DIA = /^20\d{2}-[01]\d-[0-3]\d$/, HORA = /^h(09|1[0-8])(00|30)$/, TEL = /^[1-9]\d{9,10}$/, HEX = /^[0-9a-f]{32}$/, SENHA_OK = /^[^.$#[\]/]{6,60}$/;
 const campos = (v, ks) => v && typeof v === 'object' && Object.keys(v).sort().join() === ks, ehAgora = v => v?.['.sv'] === 'timestamp';
 
 class Banco {
@@ -50,7 +50,7 @@ class Banco {
     if (m === 'DELETE' && raiz === 'prova' && partes.length === 1) { this.prova = null; return json(200, null); }
     // senhas/<s>: a primeira e única senha do barbeiro (ninguém lê)
     if (raiz === 'senhas' && partes.length === 2 && m === 'PUT') {
-      if (this.senhas.size || v !== true || x.length < 6) return nega();
+      if (this.senhas.size || v !== true || !SENHA_OK.test(x)) return nega();
       this.senhas.add(x); return json(200, true);
     }
     // entradas/<s>: o barbeiro prova a senha
@@ -61,7 +61,7 @@ class Banco {
     if (raiz === 'cartoes' && partes.length === 2 && TEL.test(x)) return json(200, this.cartoes[x] ?? null);
     // a agenda, com nome e telefone: só um dia por vez, e com a senha na busca
     const fim = JSON.parse(busca?.get('endAt') || 'null');
-    if (raiz === 'agenda' && partes.length === 2 && busca?.get('orderBy') === '"$key"' && /^~~[^/]{6,}$/.test(fim || '') && this.senhas.has(fim.replaceAll('~~', ''))) return json(200, this.agenda[x] ?? null);
+    if (raiz === 'agenda' && partes.length === 2 && busca?.get('orderBy') === '"$key"' && /^~~[^.$#[\]/]{6,60}$/.test(fim || '') && this.senhas.has(fim.replaceAll('~~', ''))) return json(200, this.agenda[x] ?? null);
     return nega();
   }
 }
