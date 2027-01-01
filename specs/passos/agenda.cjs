@@ -4,7 +4,7 @@ const servir = require('../_serve.cjs');
 const { Banco, SENHA } = require('../_banco.cjs');
 
 class Mundo {
-  constructor(browser, base) { this.browser = browser; this.base = base; this.banco = new Banco(); this.agora = 0; this.meus = {}; this.abas = {}; this.erros = []; }
+  constructor(browser, base) { this.browser = browser; this.base = base; this.banco = new Banco(); this.agora = 0; this.meus = {}; this.cortes = {}; this.abas = {}; this.erros = []; }
   async abre(quem, busca = '') {
     if (quem !== 'barbeiro') this.quem = quem;
     if (this.abas[quem]) { await this.abas[quem].goto(this.base + '/' + busca); return (this.p = this.abas[quem]); }
@@ -17,7 +17,7 @@ class Mundo {
       await r.fulfill({ status: res.status, contentType: 'application/json', body: JSON.stringify(res.corpo) }); });
     // o barbeiro dos cenários já criou a senha e entrou neste celular, a não ser que o cenário diga outra coisa
     if (quem === 'barbeiro' && !this.semSenha) this.banco.senhas.add(SENHA);
-    const antes = { ...(quem === 'barbeiro' && !this.semSenha ? { senha: SENHA } : {}), ...(this.meus[quem] || this.quemJa === quem ? { nome: quem, tel: '79999990000' } : {}), ...(this.meus[quem] ? { meus: this.meus[quem] } : {}) };
+    const antes = { ...(quem === 'barbeiro' && !this.semSenha ? { senha: SENHA } : {}), ...(this.meus[quem] || this.quemJa === quem ? { nome: quem, tel: '79999990000' } : {}), ...(this.meus[quem] ? { meus: this.meus[quem] } : {}), ...(this.cortes[quem] ? { cortes: this.cortes[quem] } : {}) };
     // o que o aparelho já tinha antes desta visita: só na primeira carga da aba
     if (Object.keys(antes).length) await ctx.addInitScript(v => { if (sessionStorage.getItem('__antes')) return; sessionStorage.setItem('__antes', '1'); localStorage.setItem('varanda', v); }, JSON.stringify(antes));
     const p = await ctx.newPage(); p.on('pageerror', e => this.erros.push(e.message));
@@ -119,6 +119,13 @@ Então('a fidelidade de {word} tem {int} corte(s)', async ({ mundo }, quem, n) =
   await expect(mundo.p.locator('.fiel .quando')).toHaveText(String(n));
   await expect(mundo.p.locator('.cortes li')).toHaveCount(n);
 });
+Dado('que {word} já fez {int} cortes', ({ mundo }, quem, n) => { mundo.cortes[quem] = Array.from({ length: n }, (_, i) => ({ dia: `2026-02-${String(i + 1).padStart(2, '0')}`, hora: 'h1000' })); });
+Então('o cartão tem {int} de 10', async ({ mundo }, n) => { await expect(mundo.p.locator('.fiel .quando')).toHaveText(String(n)); await expect(mundo.p.locator('.selos .feito')).toHaveCount(n); });
+// espera: depois de marcar, a contagem dos cortes ainda pode mudar o recado
+const recado = async (/** @type {any} */ p) => decodeURIComponent(await p.getByRole('link', { name: 'Avisar o Luique no WhatsApp' }).getAttribute('href'));
+Então('a mensagem pro Luique diz {string}', ({ mundo }, t) => expect.poll(() => recado(mundo.p)).toContain(t));
+Então('a mensagem pro Luique não diz {string}', async ({ mundo }, t) => { await mundo.p.waitForTimeout(300); expect(await recado(mundo.p)).not.toContain(t); });
+Então('só o último corte aparece como grátis', async ({ mundo }) => { const li = mundo.p.locator('.cortes li'); await expect(li.filter({ hasText: 'Corte grátis' })).toHaveCount(1); await expect(li.first()).toContainText('Corte grátis'); });
 Quando('{word} toca no último horário', ({ mundo }, _quem) => mundo.p.getByRole('button', { name: '18:30', exact: true }).click());
 Quando('{word} toca em remarcar', ({ mundo }, _quem) => mundo.p.getByRole('button', { name: 'remarcar' }).click());
 Quando('{word} deixa como está', ({ mundo }, _quem) => mundo.p.getByRole('button', { name: 'Deixar como está' }).click());

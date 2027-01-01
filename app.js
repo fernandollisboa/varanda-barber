@@ -102,7 +102,11 @@
   // ---------- fidelidade: os cortes deste aparelho. conta o pedido que o barbeiro confirmou e cuja hora passou
   const valido = (/** @type {any} */ v) => !!v && ehDia(v.dia) && ehHora(v.hora);
   const mesmo = (/** @type {any} */ a, /** @type {any} */ b) => a.dia === b.dia && a.hora === b.hora;
-  const cortes = () => /** @type {{ dia: string, hora: string }[]} */ ((guarda().cortes || []).filter(valido));
+  const cortes = () => /** @type {{ dia: string, hora: string, gratis?: boolean }[]} */ ((guarda().cortes || []).filter(valido));
+  const PREMIO = 10; // com 10 cortes o próximo é grátis; depois do grátis o cartão recomeça do zero
+  const noCartao = () => cortes().length % (PREMIO + 1);
+  const temPraConferir = () => (guarda().contar || []).some(valido); // um corte que já passou e ainda não se sabe se foi confirmado
+  const ganhou = () => noCartao() === PREMIO && !temPraConferir();
   /** o pedido que já passou sai de meus e entra na fila de conferir, antes que um pedido novo tome o lugar dele */
   const guardaPassado = () => {
     const g = guarda(), u = (g.meus || []).slice(-1)[0];
@@ -121,6 +125,7 @@
   async function contaCortes() {
     if (devolveFuturo() && leuMeu) { leuMeu = false; pintaHoras(); cliente(); } // com o app já aberto, os horários saem da tela até o pedido ser lido
     guardaPassado();
+    const antes = ganhou();
     const d = new Date(); d.setDate(d.getDate() - 7); const semana = iso(d); // o barbeiro ainda pode confirmar atrasado
     for (const v of guarda().contar || []) {
       const p = valido(v) ? await lePedidos(v.dia).then(ps => ps[v.hora] || null, () => undefined) : null;
@@ -129,10 +134,10 @@
       if (meuMesmo && !p.ok && v.dia >= semana) continue;
       const g = guarda();
       g.contar = (g.contar || []).filter((/** @type {any} */ x) => valido(x) && !mesmo(x, v));
-      if (meuMesmo && p.ok && acabou(v) && !cortes().some(x => mesmo(x, v))) g.cortes = [...cortes(), { dia: v.dia, hora: v.hora, tel: v.tel }];
+      if (meuMesmo && p.ok && acabou(v) && !cortes().some(x => mesmo(x, v))) g.cortes = [...cortes(), { dia: v.dia, hora: v.hora, tel: v.tel, ...(noCartao() === PREMIO ? { gratis: true } : {}) }];
       grava(g);
     }
-    if (aba === 'fidelidade') pinta();
+    if (aba === 'fidelidade' || (aba === 'marcar' && meu && !remarcando && antes !== ganhou())) pinta(); // o recado do WhatsApp fala do corte grátis
   }
 
   /** entra: se a tela chega de lado; quem já desenhou o pedido antes de ler não repete */
@@ -224,16 +229,19 @@
       <div id="meu"><section class="passe"><div class="cima"><span class="marca" aria-hidden="true"></span>${porExtenso(m.dia)}<b class="quando">${hhDe(m.hora)}</b>${esc(m.p.nome)}, corte com o ${BARBEIRO}</div>
         <p class="status ${m.p.ok ? 'ok' : 'espera'}">${m.p.ok ? `${ic('ok')} Confirmado` : `Falta o ${BARBEIRO} confirmar`}</p></section>
       <div class="acoes"><a class="botao principal" id="zap" target="_blank" rel="noopener" href="https://wa.me/${ZAP}?text=${encodeURIComponent(
-        `Oi! Pedi corte na Varanda Barber ${rotulo(m.dia)} às ${hhDe(m.hora)} (${m.p.nome}). Aceita aqui: ${location.origin}${location.pathname}?admin&pedido=${m.dia}/${m.hora}`,
+        `Oi! Pedi corte na Varanda Barber ${rotulo(m.dia)} às ${hhDe(m.hora)} (${m.p.nome}). ${ganhou() && !acabou(m) ? 'É o meu corte grátis da fidelidade. ' : ''}Aceita aqui: ${location.origin}${location.pathname}?admin&pedido=${m.dia}/${m.hora}`,
       )}">${ic('zap')} ${m.p.ok ? 'Falar com' : 'Avisar'} o ${BARBEIRO} no WhatsApp</a>
       <button class="link" id="remarca">Remarcar</button></div></div>`;
 
   const telaFidelidade = () => {
-    const cs = cortes().sort((a, b) => (a.dia + a.hora < b.dia + b.hora ? 1 : -1)), n = cs.length, nome = guarda().nome || '';
+    const cs = cortes().sort((a, b) => (a.dia + a.hora < b.dia + b.hora ? 1 : -1)), n = noCartao(), falta = PREMIO - n, nome = guarda().nome || '';
+    const premio = temPraConferir() ? `Falta o ${BARBEIRO} confirmar seu último corte` : `${ic('ok')} ${meu && !acabou(meu) ? `O de ${rotulo(meu.dia)} é grátis` : 'O próximo é grátis'}`;
     return `<h1>Fidelidade</h1>
-      <section class="passe fiel"><div class="cima"><span class="marca" aria-hidden="true"></span><span class="nome">${esc(nome) || 'Seu cartão'}</span><b class="quando">${n}</b>${n === 1 ? 'corte' : 'cortes'} na Varanda</div></section>
-      <p class="nota">Cada corte que o ${BARBEIRO} confirma entra aqui depois do horário. Fica guardado neste celular.</p>
-      <div class="resto">${n ? `<ul class="cortes">${cs.map(c => `<li>Corte com o ${BARBEIRO}<span>${rotulo(c.dia)}/${c.dia.slice(0, 4)}</span></li>`).join('')}</ul>` : ''}</div>`;
+      <section class="passe fiel"><div class="cima"><span class="marca" aria-hidden="true"></span><span class="nome">${esc(nome) || 'Seu cartão'}</span><b class="quando">${n}</b>de ${PREMIO} cortes
+        <div class="selos" aria-hidden="true">${Array.from({ length: PREMIO }, (_, i) => `<i${i < n ? ' class="feito"' : ''}></i>`).join('')}</div></div>
+        <p class="status${ganhou() ? ' ok' : ''}">${falta ? `${falta === 1 ? 'Falta 1 corte' : `Faltam ${falta} cortes`} pro seu corte grátis` : premio}</p></section>
+      <p class="nota">Cada corte que o ${BARBEIRO} confirma entra aqui depois do horário. Com ${PREMIO}, o próximo é grátis. Fica guardado neste celular.</p>
+      <div class="resto">${cs.length ? `<ul class="cortes">${cs.map(c => `<li>${c.gratis ? 'Corte grátis' : `Corte com o ${BARBEIRO}`}<span>${rotulo(c.dia)}/${c.dia.slice(0, 4)}</span></li>`).join('')}</ul>` : ''}</div>`;
   };
 
   const telaBarbearia = () => `<h1>Barbearia</h1>
@@ -320,6 +328,7 @@
     fechaGaveta(true);
     pinta(true); // já mostra o pedido: com internet lenta, os horários ficavam na tela e dava pra marcar de novo
     await cliente(false);
+    contaCortes();
     await soltaVelhos();
   }
 
