@@ -1,0 +1,8 @@
+celular desliza blocos 1 sobra 0
+celular cascata blocos 1 sobra 0
+celular vira blocos 1 sobra 0
+celular luz blocos 1 sobra 0
+pequeno desliza blocos 1 sobra 0
+pequeno cascata blocos 1 sobra 0
+pequeno vira blocos 1 sobra 0
+pequeno luz blocos 1 sobra 0
