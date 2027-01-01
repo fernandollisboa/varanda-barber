@@ -8,7 +8,7 @@ class Mundo {
   async abre(quem, busca = '') {
     if (quem !== 'barbeiro') this.quem = quem;
     if (this.abas[quem]) { await this.abas[quem].goto(this.base + '/' + busca); return (this.p = this.abas[quem]); }
-    const ctx = await this.browser.newContext({ timezoneId: 'America/Sao_Paulo', ...(this.tela ? { viewport: this.tela } : {}) });
+    const ctx = await this.browser.newContext({ timezoneId: 'America/Sao_Paulo', ...(this.tela ? { viewport: this.tela } : {}), ...(this.calmo ? { reducedMotion: 'reduce' } : {}) });
     await ctx.clock.setSystemTime(this.agora);
     await ctx.route(servir.DB_FALSO + '/**', async r => { const q = r.request(), u = new URL(q.url()); if (this.semRede || (await this.antes?.(q.method(), u.pathname, q.postData() || '')) === false) return r.abort();
       const perde = this.perdeResposta && q.method() === 'PATCH'; if (perde) this.perdeResposta = false;
@@ -283,3 +283,22 @@ Quando('{word} escolhe 10h de hoje e confirma, sem resposta', async ({ mundo }, 
 });
 Quando('{word} fecha a gaveta', ({ mundo }, _quem) => mundo.p.keyboard.press('Escape'));
 Então('no banco, ninguém pediu 10h de hoje', ({ mundo }) => expect.poll(() => mundo.banco.ocupado[HOJE]?.h1000 || mundo.banco.agenda[HOJE]?.h1000 || null).toBe(null));
+// toca e olha na mesma hora, antes de a animação acabar
+const tocaDia = async (/** @type {any} */ mundo, /** @type {number} */ i) => {
+  await expect(mundo.p.locator('.horas.lendo')).toHaveCount(0); await expect(mundo.p.locator('[data-dia]').first()).toContainText('livres');
+  mundo.andou = await mundo.p.evaluate((/** @type {number} */ i) => {
+    /** @type {HTMLElement} */ (document.querySelectorAll('[data-dia]')[i]).click();
+    const de = (/** @type {string} */ s) => /** @type {any} */ (document.querySelector(s)?.getAnimations()[0]?.effect)?.getKeyframes().map((/** @type {any} */ k) => k.transform);
+    return { entra: de('.lado:not(.sai)'), sai: de('.sai'), blocos: document.querySelectorAll('.lado').length };
+  }, i);
+};
+Dado('que o celular está com as animações desligadas', ({ mundo }) => { mundo.calmo = true; });
+Quando('{word} toca no dia seguinte', ({ mundo }, _quem) => tocaDia(mundo, 1));
+Quando('{word} toca no dia de hoje', ({ mundo }, _quem) => tocaDia(mundo, 0));
+Quando('Bia marca 11h de amanhã e Ana toca no dia seguinte', async ({ mundo }) => {
+  await expect(mundo.p.locator('[data-dia]').nth(1)).toContainText('livres'); mundo.banco.pede('2026-03-11', hora(11), 'Bia'); await tocaDia(mundo, 1);
+});
+Então('os horários entram pela direita', ({ mundo }) => expect(mundo.andou).toEqual({ entra: ['translateX(60%)', 'none'], sai: ['none', 'translateX(-60%)'], blocos: 2 }));
+Então('os horários entram pela esquerda', ({ mundo }) => expect(mundo.andou).toEqual({ entra: ['translateX(-60%)', 'none'], sai: ['none', 'translateX(60%)'], blocos: 2 }));
+Então('os horários trocam parados', ({ mundo }) => expect(mundo.andou).toEqual({ blocos: 1 }));
+Então('no fim só ficam os horários do dia escolhido', async ({ mundo }) => { await expect(mundo.p.locator('.lado')).toHaveCount(1); await expect(mundo.p.locator('[data-dia]').nth(1)).toHaveAttribute('aria-pressed', 'true'); });

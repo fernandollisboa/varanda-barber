@@ -308,6 +308,25 @@ Funcionalidade: Agendar corte na Varanda
     E Ana abre o link
     Então Ana vê "Confirmado"
 
+  Cenário: trocar de dia desliza os horários pro lado certo
+    Quando Ana abre o link
+    E Ana toca no dia seguinte
+    Então os horários entram pela direita
+    E no fim só ficam os horários do dia escolhido
+    Quando Ana toca no dia de hoje
+    Então os horários entram pela esquerda
+
+  Cenário: quem desligou as animações do celular troca de dia sem movimento
+    Dado que o celular está com as animações desligadas
+    Quando Ana abre o link
+    E Ana toca no dia seguinte
+    Então os horários trocam parados
+
+  Cenário: alguém marcou enquanto os horários deslizavam
+    Quando Ana abre o link
+    E Bia marca 11h de amanhã e Ana toca no dia seguinte
+    Então o horário de 11h está ocupado
+
   Cenário: nome e telefone só abrem com a senha do Luique
     Quando Ana marca o horário de 10h de hoje
     Então nem nome nem telefone aparecem pra quem não tem a senha
