@@ -281,5 +281,5 @@ Quando('{word} escolhe 10h de hoje e confirma, sem resposta', async ({ mundo }, 
   await expect(mundo.p.locator('#erro')).toContainText('Sem conexão');
   expect(mundo.banco.ocupado[HOJE]?.h1000).toBeTruthy(); // gravou mesmo assim
 });
-Quando('{word} fecha a gaveta', ({ mundo }) => mundo.p.keyboard.press('Escape'));
+Quando('{word} fecha a gaveta', ({ mundo }, _quem) => mundo.p.keyboard.press('Escape'));
 Então('no banco, ninguém pediu 10h de hoje', ({ mundo }) => expect.poll(() => mundo.banco.ocupado[HOJE]?.h1000 || mundo.banco.agenda[HOJE]?.h1000 || null).toBe(null));
