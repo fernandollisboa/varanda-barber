@@ -19,6 +19,16 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run qualidade
+  # o database.rules.json de verdade, no emulador do Firebase (precisa de Java, que a máquina já tem)
+  regras:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - run: npm run regras
   # a nota de desempenho do Lighthouse no celular, com o site do npm run dev (banco falso). a primeira rodada de cada
   # máquina às vezes sai baixa (já deu 88 sem nada ter mudado), por isso vale a mediana de 5. página nova no
   # lighthouserc.json entra aqui também
