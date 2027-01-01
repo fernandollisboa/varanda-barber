@@ -121,9 +121,11 @@ Então('a fidelidade de {word} tem {int} corte(s)', async ({ mundo }, quem, n) =
 });
 Dado('que {word} já fez {int} cortes', ({ mundo }, quem, n) => { mundo.cortes[quem] = Array.from({ length: n }, (_, i) => ({ dia: `2026-02-${String(i + 1).padStart(2, '0')}`, hora: 'h1000' })); });
 Então('o cartão tem {int} de 10', async ({ mundo }, n) => { await expect(mundo.p.locator('.fiel .quando')).toHaveText(String(n)); await expect(mundo.p.locator('.selos .feito')).toHaveCount(n); });
+// espera: depois de marcar, a contagem dos cortes ainda pode mudar o recado
 const recado = async (/** @type {any} */ p) => decodeURIComponent(await p.getByRole('link', { name: 'Avisar o Luique no WhatsApp' }).getAttribute('href'));
-Então('a mensagem pro Luique diz {string}', async ({ mundo }, t) => expect(await recado(mundo.p)).toContain(t));
-Então('a mensagem pro Luique não diz {string}', async ({ mundo }, t) => expect(await recado(mundo.p)).not.toContain(t));
+Então('a mensagem pro Luique diz {string}', ({ mundo }, t) => expect.poll(() => recado(mundo.p)).toContain(t));
+Então('a mensagem pro Luique não diz {string}', async ({ mundo }, t) => { await mundo.p.waitForTimeout(300); expect(await recado(mundo.p)).not.toContain(t); });
+Então('só o último corte aparece como grátis', async ({ mundo }) => { const li = mundo.p.locator('.cortes li'); await expect(li.filter({ hasText: 'Corte grátis' })).toHaveCount(1); await expect(li.first()).toContainText('Corte grátis'); });
 Quando('{word} toca no último horário', ({ mundo }, _quem) => mundo.p.getByRole('button', { name: '18:30', exact: true }).click());
 Quando('{word} toca em remarcar', ({ mundo }, _quem) => mundo.p.getByRole('button', { name: 'remarcar' }).click());
 Quando('{word} deixa como está', ({ mundo }, _quem) => mundo.p.getByRole('button', { name: 'Deixar como está' }).click());

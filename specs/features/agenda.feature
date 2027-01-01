@@ -251,13 +251,38 @@ Funcionalidade: Agendar corte na Varanda
     Então o cartão tem 10 de 10
     E aparece "O próximo é grátis"
 
-  Cenário: depois do corte grátis o cartão recomeça
-    Dado que Ana já fez 11 cortes
+  Cenário: o corte grátis feito entra no cartão e ele recomeça
+    Dado que Ana já fez 10 cortes
     Quando Ana marca o horário de 10h de hoje
+    E Ana abre a parte "Fidelidade"
+    Então aparece "O de ter 10/3 é grátis"
+    Quando o Luique confirma o pedido das 10h de hoje
+    E são 15h
+    E Ana volta pro app
+    Então o cartão tem 0 de 10
+    E só o último corte aparece como grátis
+    Quando Ana abre a parte "Horários"
+    E Ana escolhe 17h e confirma
+    Então a mensagem pro Luique não diz "corte grátis"
+
+  Cenário: corte grátis que o Luique ainda não confirmou não vira outro grátis
+    Dado que Ana já fez 10 cortes
+    Quando Ana marca o horário de 10h de hoje
+    E são 15h
+    E Ana toca em remarcar
+    E Ana escolhe 17h e confirma
     Então a mensagem pro Luique não diz "corte grátis"
     Quando Ana abre a parte "Fidelidade"
-    Então o cartão tem 0 de 10
-    E aparece "Corte grátis"
+    Então aparece "Falta o Luique confirmar seu último corte"
+
+  Cenário: o décimo corte conta mesmo com o app aberto, e o próximo já sai grátis
+    Dado que Ana já fez 9 cortes
+    Quando Ana marca o horário de 10h de hoje
+    E o Luique confirma o pedido das 10h de hoje
+    E são 15h
+    E Ana toca em remarcar
+    E Ana escolhe 17h e confirma
+    Então a mensagem pro Luique diz "É o meu corte grátis da fidelidade"
 
   Cenário: pedido que o barbeiro não confirmou não entra na fidelidade
     Quando Ana marca o horário de 10h de hoje
