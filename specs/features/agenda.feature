@@ -336,6 +336,11 @@ Funcionalidade: Agendar corte na Varanda
     E Bia marca 11h de amanhã e Ana toca no dia seguinte
     Então o horário de 11h está ocupado
 
+  Cenário: nome com código escrito dentro aparece como texto na agenda
+    Dado que alguém mal-intencionado pediu o horário de 10h com código no nome
+    Quando o Luique abre a agenda
+    Então o nome aparece escrito como foi digitado e nenhum código rodou
+
   Cenário: nome e telefone só abrem com a senha do Luique
     Quando Ana marca o horário de 10h de hoje
     Então nem nome nem telefone aparecem pra quem não tem a senha
