@@ -236,6 +236,29 @@ Funcionalidade: Agendar corte na Varanda
     E Ana volta pro app
     Então a fidelidade de Ana tem 1 corte
 
+  Cenário: com 9 cortes falta um pro corte grátis
+    Dado que Ana já fez 9 cortes
+    Quando Ana abre o link
+    E Ana abre a parte "Fidelidade"
+    Então o cartão tem 9 de 10
+    E aparece "Falta 1 corte pro seu corte grátis"
+
+  Cenário: com 10 cortes o próximo é grátis, e o Luique fica sabendo no WhatsApp
+    Dado que Ana já fez 10 cortes
+    Quando Ana marca o horário de 10h de hoje
+    Então a mensagem pro Luique diz "É o meu corte grátis da fidelidade"
+    Quando Ana abre a parte "Fidelidade"
+    Então o cartão tem 10 de 10
+    E aparece "O próximo é grátis"
+
+  Cenário: depois do corte grátis o cartão recomeça
+    Dado que Ana já fez 11 cortes
+    Quando Ana marca o horário de 10h de hoje
+    Então a mensagem pro Luique não diz "corte grátis"
+    Quando Ana abre a parte "Fidelidade"
+    Então o cartão tem 0 de 10
+    E aparece "Corte grátis"
+
   Cenário: pedido que o barbeiro não confirmou não entra na fidelidade
     Quando Ana marca o horário de 10h de hoje
     E são 15h
