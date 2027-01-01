@@ -282,7 +282,7 @@
         <form id="verCartao" novalidate><label>Seu WhatsApp, com DDD<input id="meuTel" type="tel" inputmode="numeric" maxlength="20" autocomplete="tel-national"></label>
         <button class="principal">Ver meu cartão</button><p class="erro" id="erroTel" role="alert"></p></form></div>`;
     const n = noCartao(), falta = PREMIO - n;
-    const premio = temPraConferir() ? 'Falta confirmar seu último corte' : `${ic('ok')} ${meu && meu.tel === tel && !acabou(meu) ? `O de ${rotulo(meu.dia)} é grátis` : 'O próximo é grátis'}`;
+    const premio = temPraConferir() ? 'Seu último corte espera confirmação' : `${ic('ok')} ${meu && meu.tel === tel && !acabou(meu) ? `O de ${rotulo(meu.dia)} é grátis` : 'O próximo é grátis'}`;
     return `<h1>Fidelidade</h1>
       <section class="passe fiel"><div class="cima"><span class="marca" aria-hidden="true"></span><span class="nome">${esc(nome) || 'Seu cartão'}</span><b class="quando">${t === null ? '…' : n}</b>de ${PREMIO} cortes
         <div class="selos" aria-hidden="true">${Array.from({ length: PREMIO }, (_, i) => `<i${i < n ? ' class="feito"' : ''}></i>`).join('')}</div></div>

@@ -362,7 +362,7 @@ Funcionalidade: Agendar corte na Varanda
     E Ana escolhe 17h e confirma
     Então a mensagem pro Luique não diz "corte grátis"
     Quando Ana abre a parte "Fidelidade"
-    Então aparece "Falta confirmar seu último corte"
+    Então aparece "Seu último corte espera confirmação"
 
   Cenário: o décimo corte conta mesmo com o app aberto, e o próximo já sai grátis
     Dado que Ana já fez 9 cortes
