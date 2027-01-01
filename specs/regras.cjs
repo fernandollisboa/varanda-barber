@@ -4,9 +4,9 @@ const HEX = n => String(n).repeat(32).slice(0, 32), agora = { '.sv': 'timestamp'
 const SENHA = 'navalha77', D = '2026-03-10', porta = s => ({ orderBy: '"$key"', endAt: JSON.stringify('~~' + s) });
 const pede = (h, { id = HEX('a'), chave = HEX('b'), nome = 'Ana', tel = '79999991234', ...mais } = {}) => ({ [`agenda/${D}/${h}`]: { nome, tel, chave, em: agora, ...mais }, [`ocupado/${D}/${h}`]: { id, em: agora } });
 const larga = (h, chave) => ({ [`agenda/${D}/${h}`]: null, [`ocupado/${D}/${h}`]: null, [`largou/${D}/${h}`]: chave });
-const prova = s => ({ prova: { s, em: agora } });
-const aceita = (h, s) => ({ [`ocupado/${D}/${h}/ok`]: true, ...prova(s) });
-const conta = (h, s, tel = '79999991234') => ({ [`ocupado/${D}/${h}/contou`]: true, [`cartoes/${tel}`]: mais1, ...prova(s) });
+const prova = (s, h = 'h1000', mais = {}) => ({ prova: { s, em: agora, alvo: `${D} ${h}`, ...mais } });
+const aceita = (h, s) => ({ [`ocupado/${D}/${h}/ok`]: true, ...prova(s, h) });
+const conta = (h, s, tel = '79999991234') => ({ [`ocupado/${D}/${h}/contou`]: true, [`cartoes/${tel}`]: mais1, ...prova(s, h, { tel }) });
 
 /** @param {(m: string, caminho: string, corpo?: any, q?: Record<string, string>) => Promise<{ status: number, corpo: any }>} fala */
 module.exports = async function regras(fala) {
@@ -33,19 +33,31 @@ module.exports = async function regras(fala) {
   await nega('ler a agenda inteira', 'GET', 'agenda');
   await nega('ler com a senha errada', 'GET', `agenda/${D}`, undefined, porta('errada77'));
   await nega('ler com a senha vazia', 'GET', `agenda/${D}`, undefined, porta(''));
+  for (const torta of ['~~~~~~', '//////', '/', '~~', 'navalha', '/navalha77', 'navalha77/'])
+    await nega(`ler com a senha torta ${torta}`, 'GET', `agenda/${D}`, undefined, porta(torta));
   await nega('ler ordenado, sem senha', 'GET', `agenda/${D}`, undefined, { orderBy: '"$key"' });
   igual('o barbeiro lê o pedido', (await passa('ler com a senha', 'GET', `agenda/${D}`, undefined, porta(SENHA)))?.h1000?.nome, 'Ana');
   for (const no of ['senhas', 'prova', 'largou', 'cartoes', 'ocupado']) await nega(`ler ${no} inteiro`, 'GET', no);
 
   await nega('confirmar sem senha', 'PUT', `ocupado/${D}/h1000/ok`, true);
   await nega('confirmar com a senha errada', 'PATCH', '', aceita('h1000', 'errada77'));
+  for (const torta of ['', '/', '//////', 'navalha77/']) await nega(`confirmar com a senha torta "${torta}"`, 'PATCH', '', aceita('h1000', torta));
   await nega('contar corte sem confirmar', 'PATCH', '', conta('h1000', SENHA));
   await passa('confirmar com a senha', 'PATCH', '', aceita('h1000', SENHA));
+  // a prova fica no banco depois de usada: ninguém pode se aproveitar dela
+  await nega('reusar a prova que ficou', 'PATCH', '', { 'prova/em': agora, [`ocupado/${D}/h1000/contou`]: true });
+  await nega('reusar a prova pra ganhar corte', 'PATCH', '', { 'prova/em': agora, 'prova/tel': '79999991234', 'cartoes/79999991234': mais1 });
+  await nega('pôr coisa na prova', 'PUT', 'prova/lixo', 'x');
+  await nega('confirmar de novo sem apagar a prova', 'PATCH', '', aceita('h1000', SENHA));
+  await passa('apagar a prova usada', 'DELETE', 'prova');
+  await nega('contar no cartão de outra pessoa', 'PATCH', '', { ...conta('h1000', SENHA), 'cartoes/79988887777': mais1 });
+  await nega('a prova de uma hora não serve pra outra', 'PATCH', '', { ...conta('h1000', SENHA), ...prova(SENHA, 'h1400', { tel: '79999991234' }) });
   await nega('contar corte sem senha', 'PATCH', '', conta('h1000', 'errada77'));
   await nega('dar corte pra si mesmo', 'PUT', 'cartoes/79999991234', 1);
   await passa('contar o corte', 'PATCH', '', conta('h1000', SENHA));
+  await passa('apagar a prova', 'DELETE', 'prova');
   await nega('contar o mesmo corte de novo', 'PATCH', '', conta('h1000', SENHA));
-  await nega('pular cortes', 'PATCH', '', { 'cartoes/79999991234': 9, ...prova(SENHA) });
+  await nega('pular cortes', 'PATCH', '', { 'cartoes/79999991234': 9, ...prova(SENHA, 'h1000', { tel: '79999991234' }) });
   igual('o cartão tem 1 corte', await passa('ler um cartão', 'GET', 'cartoes/79999991234'), 1);
   igual('quem nunca cortou não tem cartão', await passa('ler um cartão vazio', 'GET', 'cartoes/79988887777'), null);
 
@@ -57,6 +69,7 @@ module.exports = async function regras(fala) {
   igual('a hora ficou livre', (await passa('ver de novo', 'GET', `ocupado/${D}`))?.h1400, undefined);
   await passa('outra pessoa pega a hora', 'PATCH', '', pede('h1400', { id: HEX('1'), chave: HEX('2'), nome: 'Bruno' }));
   await nega('a chave velha não apaga o pedido novo', 'PATCH', '', larga('h1400', HEX('f')));
+  await nega('marcar de novo com uma chave já gasta', 'PATCH', '', { ...pede('h1500'), ...larga('h1500', HEX('b')) });
   return erros;
 };
 
