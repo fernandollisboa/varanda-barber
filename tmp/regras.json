@@ -1,0 +1,7 @@
+{ "rules": {
+  "senhas": { "$s": { ".write": "!root.child('senhas').exists()", ".validate": "newData.val() == true && $s.length >= 6" } },
+  "prova": { ".write": "newData.child('s').isString() && root.child('senhas').child(newData.child('s').val()).exists()", ".validate": "newData.child('em').val() == now" },
+  "agenda": { "$dia": { ".read": "query.orderByKey && query.endAt.beginsWith('~~') && query.endAt.length > 7 && root.child('senhas').child(query.endAt.replace('~~', '')).exists()",
+     "$hora": { ".write": "!data.exists()" } } },
+  "cartoes": { "$tel": { ".read": true, ".write": "newData.isNumber() && newData.val() == (data.exists() ? data.val() : 0) + 1 && newData.parent().parent().child('prova').child('em').val() == now" } }
+} }

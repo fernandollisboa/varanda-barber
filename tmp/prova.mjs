@@ -1,0 +1,14 @@
+const B = 'http://127.0.0.1:9000', NS = 'ns=demo-vb';
+const q = async (m, p, v, extra = '') => { const r = await fetch(`${B}/${p}.json?${NS}${extra}`, { method: m, body: v === undefined ? undefined : JSON.stringify(v) }); console.log(m, p, extra, r.status, (await r.text()).slice(0, 200)); };
+await q('PUT', 'senhas/navalha77', true);
+await q('PUT', 'agenda/2026-03-10/h0900', { nome: 'x' });
+await q('GET', 'agenda/2026-03-10');
+await q('GET', 'agenda/2026-03-10', undefined, '&orderBy="$key"&endAt="~~errada77"');
+await q('GET', 'agenda/2026-03-10', undefined, '&orderBy="$key"&endAt="~~navalha77"');
+await q('GET', 'agenda/2026-03-10', undefined, '&orderBy="$key"&endAt="~~"');
+await q('GET', 'agenda/2026-03-10', undefined, '&orderBy="$key"');
+await q('PATCH', '', { 'cartoes/79999990000': { '.sv': { increment: 1 } }, prova: { s: 'navalha77', em: { '.sv': 'timestamp' } } });
+await q('PATCH', '', { 'cartoes/79999990000': { '.sv': { increment: 1 } }, prova: { s: 'navalha77', em: { '.sv': 'timestamp' } } });
+await q('PATCH', '', { 'cartoes/79999990000': { '.sv': { increment: 1 } } });
+await q('PATCH', '', { 'cartoes/79999990000': { '.sv': { increment: 1 } }, prova: { s: 'errada77', em: { '.sv': 'timestamp' } } });
+await q('GET', 'cartoes/79999990000'); await q('GET', 'cartoes');
