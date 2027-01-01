@@ -579,7 +579,7 @@
     if (b.id === 'denovo') return ehBarbeiro ? barbeiro() : cliente();
     if (b.dataset.aba) { const nova = b.dataset.aba !== aba; aba = b.dataset.aba; trocaTel = false; pinta(nova); if (aba === 'fidelidade') contaCortes(); if (!nova) scrollTo({ top: 0, behavior: 'smooth' }); }
     else if (b.dataset.dia) trocaDia(b.dataset.dia);
-    else if (b.dataset.hora) { if (passou(dia, b.dataset.hora)) return perdeu('Esse horário já passou, escolhe outro'); hora = b.dataset.hora; aviso = ''; pinta(); }
+    else if (b.dataset.hora) { if (passou(dia, b.dataset.hora)) return perdeu('Esse horário já passou, escolhe outro'); hora = hora === b.dataset.hora ? '' : b.dataset.hora; aviso = ''; pinta(); } // tocou de novo, desmarca
     else if (b.id === 'trocaTel') { trocaTel = true; pinta(); $('meuTel').focus(); }
     else if (b.id === 'marcar') abreGaveta();
     else if (b.id === 'fecha') fechaGaveta();
