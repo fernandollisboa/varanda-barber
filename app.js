@@ -256,7 +256,7 @@
       <div class="dias">${proximosDias(true).map(botaoDia).join('')}</div>
       <div class="painel"><p class="erro" id="aviso" role="status" tabindex="-1">${aviso}</p>${agenda[dia] === null
         ? '<p>Não deu pra ver os horários. Confere a internet.</p><button class="claro" id="denovo">Tentar de novo</button>'
-        : turno('Manhã', MANHA) + turno('Tarde', TARDE)}
+        : `<div class="palco"><div class="lado">${turno('Manhã', MANHA)}${turno('Tarde', TARDE)}</div></div>`}
         ${remarcando ? '<button class="claro" id="volta">Deixar como está</button>' : ''}</div>
       ${hora ? `<div class="escolhida"><b>${hhDe(hora)}<small>${porExtenso(dia)}</small></b><button class="principal" id="marcar">Marcar</button></div>` : ''}`;
   };
@@ -319,6 +319,25 @@
     if (!entra) { const l = $app.querySelector('.dias'); if (l) l.scrollLeft = lado; }
     if (scrollY !== (entra ? 0 : rola)) scrollTo(0, entra ? 0 : rola);
     if (chave) /** @type {HTMLElement | null} */ (document.querySelector(chave))?.focus({ preventScroll: true });
+  }
+
+  /** outro dia: os horários de antes saem por um lado e os novos entram pelo lado do dia tocado */
+  function trocaDia(/** @type {string} */ novo) {
+    const lado = Math.sign(novo.localeCompare(dia)), velho = /** @type {HTMLElement | null} */ ($app.querySelector('.lado')?.cloneNode(true)), lido = JSON.stringify(agenda[novo]);
+    dia = novo; hora = ''; aviso = ''; tocouDia = true;
+    pinta();
+    const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches, nova = $app.querySelector('.lado'), dura = { duration: 300, easing: 'cubic-bezier(.2, .8, .3, 1)' };
+    const anda = lado && nova && !calmo && 'animate' in nova;
+    if (lado) $app.querySelector('[data-dia][aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: calmo ? 'auto' : 'smooth' });
+    if (anda) {
+      nova.animate([{ transform: `translateX(${lado * 60}%)`, opacity: 0 }, { transform: 'none', opacity: 1 }], dura);
+      if (velho) { // só de enfeite: ninguém toca nem ouve
+        velho.classList.add('sai'); velho.inert = true; velho.setAttribute('aria-hidden', 'true'); nova.after(velho);
+        velho.animate([{ transform: 'none', opacity: 1 }, { transform: `translateX(${-lado * 60}%)`, opacity: 0 }], { ...dura, fill: 'forwards' }).onfinish = () => velho.remove();
+      }
+    }
+    // alguém pode ter marcado. se mudou, desenha de novo, mas só quando parar de andar
+    Promise.all([leDia(novo), new Promise(r => setTimeout(r, anda ? dura.duration : 0))]).then(() => { if (JSON.stringify(agenda[novo]) !== lido) confere(); });
   }
 
   // a gaveta de confirmar: nome e zap, que o aparelho lembra. aberta, o resto da página fica fora do alcance
@@ -559,7 +578,7 @@
     if (b.id === 'criaSenha') return criaSenha();
     if (b.id === 'denovo') return ehBarbeiro ? barbeiro() : cliente();
     if (b.dataset.aba) { const nova = b.dataset.aba !== aba; aba = b.dataset.aba; trocaTel = false; pinta(nova); if (aba === 'fidelidade') contaCortes(); if (!nova) scrollTo({ top: 0, behavior: 'smooth' }); }
-    else if (b.dataset.dia) { dia = b.dataset.dia; hora = ''; aviso = ''; tocouDia = true; pinta(); leDia(dia).then(confere); }
+    else if (b.dataset.dia) trocaDia(b.dataset.dia);
     else if (b.dataset.hora) { if (passou(dia, b.dataset.hora)) return perdeu('Esse horário já passou, escolhe outro'); hora = b.dataset.hora; aviso = ''; pinta(); }
     else if (b.id === 'trocaTel') { trocaTel = true; pinta(); $('meuTel').focus(); }
     else if (b.id === 'marcar') abreGaveta();
