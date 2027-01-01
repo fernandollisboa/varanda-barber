@@ -33,7 +33,7 @@ module.exports = async function regras(fala) {
   await nega('ler a agenda inteira', 'GET', 'agenda');
   await nega('ler com a senha errada', 'GET', `agenda/${D}`, undefined, porta('errada77'));
   await nega('ler com a senha vazia', 'GET', `agenda/${D}`, undefined, porta(''));
-  for (const torta of ['~~~~~~', '//////', '/', '~~', 'navalha', '/navalha77', 'navalha77/'])
+  for (const torta of ['~~~~~~', '//////', '/', '~~', 'navalha', '/navalha77', 'navalha77/', '......', '.value', '#$[]..'])
     await nega(`ler com a senha torta ${torta}`, 'GET', `agenda/${D}`, undefined, porta(torta));
   await nega('ler ordenado, sem senha', 'GET', `agenda/${D}`, undefined, { orderBy: '"$key"' });
   igual('o barbeiro lê o pedido', (await passa('ler com a senha', 'GET', `agenda/${D}`, undefined, porta(SENHA)))?.h1000?.nome, 'Ana');
@@ -41,7 +41,7 @@ module.exports = async function regras(fala) {
 
   await nega('confirmar sem senha', 'PUT', `ocupado/${D}/h1000/ok`, true);
   await nega('confirmar com a senha errada', 'PATCH', '', aceita('h1000', 'errada77'));
-  for (const torta of ['', '/', '//////', 'navalha77/']) await nega(`confirmar com a senha torta "${torta}"`, 'PATCH', '', aceita('h1000', torta));
+  for (const torta of ['', '/', '//////', 'navalha77/', '......', '.value']) await nega(`confirmar com a senha torta "${torta}"`, 'PATCH', '', aceita('h1000', torta));
   await nega('contar corte sem confirmar', 'PATCH', '', conta('h1000', SENHA));
   await passa('confirmar com a senha', 'PATCH', '', aceita('h1000', SENHA));
   // a prova fica no banco depois de usada: ninguém pode se aproveitar dela
@@ -54,6 +54,7 @@ module.exports = async function regras(fala) {
   await nega('a prova de uma hora não serve pra outra', 'PATCH', '', { ...conta('h1000', SENHA), ...prova(SENHA, 'h1400', { tel: '79999991234' }) });
   await nega('contar corte sem senha', 'PATCH', '', conta('h1000', 'errada77'));
   await nega('dar corte pra si mesmo', 'PUT', 'cartoes/79999991234', 1);
+  await nega('somar no cartão sem marcar a hora', 'PATCH', '', { 'cartoes/79999991234': mais1, ...prova(SENHA, 'h1000', { tel: '79999991234' }) });
   await passa('contar o corte', 'PATCH', '', conta('h1000', SENHA));
   await passa('apagar a prova', 'DELETE', 'prova');
   await nega('contar o mesmo corte de novo', 'PATCH', '', conta('h1000', SENHA));
