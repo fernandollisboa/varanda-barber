@@ -67,9 +67,9 @@ module.exports = async function regras(fala) {
   await nega('soltar só a hora', 'DELETE', `ocupado/${D}/h1400`);
   await passa('soltar com a chave', 'PATCH', '', larga('h1400', HEX('f')));
   igual('a hora ficou livre', (await passa('ver de novo', 'GET', `ocupado/${D}`))?.h1400, undefined);
+  await nega('marcar com uma chave já gasta', 'PATCH', '', pede('h1400', { id: HEX('3'), chave: HEX('f') }));
   await passa('outra pessoa pega a hora', 'PATCH', '', pede('h1400', { id: HEX('1'), chave: HEX('2'), nome: 'Bruno' }));
   await nega('a chave velha não apaga o pedido novo', 'PATCH', '', larga('h1400', HEX('f')));
-  await nega('marcar de novo com uma chave já gasta', 'PATCH', '', { ...pede('h1500'), ...larga('h1500', HEX('b')) });
   return erros;
 };
 
