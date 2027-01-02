@@ -364,8 +364,10 @@
     escolha = { dia, hora, id: sorteia(), chave: sorteia() };
     // remarcando, já vem o serviço do pedido; se ele não cabe nesta hora, a pessoa escolhe outro em vez de ser trocado calado
     const era = remarcando ? (g.meus || []).slice(-1)[0]?.servico || 'corte' : 'corte';
+    // por que o serviço não cabe: a pessoa entende e escolhe outra hora
+    const motivo = (/** @type {string} */ servico) => { const [a, b] = metades({ hora, servico }); return b === '' ? 'fecha às 19h' : b && livre(dia, a) ? `${hhDe(b)} ocupado` : 'não cabe aqui'; };
     const opcoes = Object.entries(SERVICOS).map(([servico, s]) => { const da = cabe(dia, { hora, servico });
-      return `<label><input type="radio" name="servico" value="${servico}"${da ? '' : ' disabled'}${da && servico === era ? ' checked' : ''}><span>${s.nome}<b>${reais(s.preco)}</b><small>${!da ? 'não cabe aqui' : s.metades > 1 ? '1 hora' : '30 min'}</small></span></label>`; }).join('');
+      return `<label><input type="radio" name="servico" value="${servico}"${da ? '' : ' disabled'}${da && servico === era ? ' checked' : ''}><span>${s.nome}<b>${reais(s.preco)}</b><small>${!da ? motivo(servico) : s.metades > 1 ? '1 hora' : '30 min'}</small></span></label>`; }).join('');
     $modal.innerHTML = `<form class="gaveta" role="dialog" aria-modal="true" aria-labelledby="titulo" novalidate><button type="button" class="fecha" id="fecha" aria-label="fechar"></button>
       <h2 id="titulo">${porExtenso(dia)} às ${hhDe(hora)}</h2>
       <fieldset class="servicos"><legend>Serviço</legend>${opcoes}</fieldset>
