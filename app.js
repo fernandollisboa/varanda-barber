@@ -25,13 +25,15 @@
   // o que dá pra marcar. no banco, sem serviço escrito é corte. o de duas metades ocupa a hora escolhida e a seguinte
   /** @typedef {{ nome: string, preco: number, metades: number, corta: boolean }} Servico @type {Record<string, Servico>} */
   const SERVICOS = {
-    corte: { nome: 'Corte', preco: 25, metades: 1, corta: true },
-    barba: { nome: 'Barba', preco: 35, metades: 1, corta: false },
+    corte: { nome: 'Corte', preco: 35, metades: 1, corta: true },
+    barba: { nome: 'Barba', preco: 25, metades: 1, corta: false },
     dois: { nome: 'Corte e barba', preco: 60, metades: 2, corta: true },
   };
   const servicoDe = (/** @type {any} */ v) => (v?.servico === 'barba' || v?.servico === 'dois' ? SERVICOS[v.servico] : SERVICOS.corte);
   /** os horários que um pedido ocupa: '' quando a segunda metade passa do fim do dia */
   const metades = (/** @type {{ hora: string, servico?: string }} */ v) => (servicoDe(v).metades === 2 ? [v.hora, HORAS[HORAS.indexOf(v.hora) + 1] || ''] : [v.hora]);
+  /** quanto a pessoa paga: o prêmio é um corte, então no corte e barba ela ainda paga a barba */
+  const valor = (/** @type {any} */ v, gratis = false) => servicoDe(v).preco - (gratis && servicoDe(v).corta ? SERVICOS.corte.preco : 0);
   const reais = (/** @type {number} */ n) => 'R$\u00a0' + n;
 
   /** o pedido, que só o barbeiro lê, e a hora ocupada, que todo mundo vê e não diz de quem é
@@ -283,7 +285,7 @@
   const ateQuando = (/** @type {{ hora: string, servico?: string }} */ v) => { const f = minutos(v.hora) + 30 * servicoDe(v).metades; return servicoDe(v).metades > 1 ? `, até ${Math.floor(f / 60)}:${String(f % 60).padStart(2, '0')}` : ''; };
   // o pedido em aberto, como um passe
   const telaPedido = (/** @type {{ dia: string, hora: string, nome: string, tel: string, servico: string, ok: boolean }} */ m, gratis = ganhou(m.tel) && !acabou(m) && servicoDe(m).corta) => `<h1>${m.ok ? 'Tá marcado' : 'Quase lá'}</h1>
-      <div id="meu"><section class="passe"><div class="cima"><span class="marca" aria-hidden="true"></span>${porExtenso(m.dia)}${ateQuando(m)}<b class="quando">${hhDe(m.hora)}</b>${esc(m.nome)} · ${servicoDe(m).nome}${gratis ? '' : ' · ' + reais(servicoDe(m).preco)}</div>
+      <div id="meu"><section class="passe"><div class="cima"><span class="marca" aria-hidden="true"></span>${porExtenso(m.dia)}${ateQuando(m)}<b class="quando">${hhDe(m.hora)}</b>${esc(m.nome)} · ${servicoDe(m).nome}${!gratis ? ' · ' + reais(valor(m)) : valor(m, true) ? ` · ${reais(valor(m, true))}, com o corte grátis` : ' grátis'}</div>
         <p class="status ${m.ok ? 'ok' : 'espera'}">${m.ok ? `${ic('ok')} Confirmado` : `Falta o ${BARBEIRO} confirmar`}</p></section>
       <div class="acoes"><a class="botao principal" id="zap" target="_blank" rel="noopener" href="https://wa.me/${ZAP}?text=${encodeURIComponent(
         `Oi! Pedi ${servicoDe(m).nome.toLowerCase()} na Varanda Barber ${rotulo(m.dia)} às ${hhDe(m.hora)} (${m.nome}). ${gratis ? 'É o meu corte grátis da fidelidade. ' : ''}Aceita aqui: ${location.origin}${location.pathname}?admin&pedido=${m.dia}/${m.hora}`,
@@ -297,7 +299,7 @@
         <form id="verCartao" novalidate><label>Seu WhatsApp, com DDD<input id="meuTel" type="tel" inputmode="numeric" maxlength="20" autocomplete="tel-national"></label>
         <button class="principal">Ver meu cartão</button><p class="erro" id="erroTel" role="alert"></p></form></div>`;
     const n = noCartao(), falta = PREMIO - n;
-    const premio = temPraConferir() ? 'Seu último corte espera confirmação' : `${ic('ok')} ${meu && meu.tel === tel && !acabou(meu) && servicoDe(meu).corta ? `O de ${rotulo(meu.dia)} é grátis` : 'O próximo é grátis'}`;
+    const premio = temPraConferir() ? 'Seu último corte espera confirmação' : `${ic('ok')} ${meu && meu.tel === tel && !acabou(meu) && servicoDe(meu).corta ? `O corte de ${rotulo(meu.dia)} é grátis` : 'O próximo é grátis'}`;
     return `<h1>Fidelidade</h1>
       <section class="passe fiel"><div class="cima"><span class="marca" aria-hidden="true"></span><span class="nome">${esc(nome) || 'Seu cartão'}</span><b class="quando">${t === null ? '…' : n}</b>de ${PREMIO} cortes
         <div class="selos" aria-hidden="true">${Array.from({ length: PREMIO }, (_, i) => `<i${i < n ? ' class="feito"' : ''}></i>`).join('')}</div></div>
@@ -574,13 +576,20 @@
   async function mostraCartoes(/** @type {Awaited<ReturnType<typeof leAgenda>>} */ pedidos) {
     /** @type {Record<string, number>} */ const n = {};
     await Promise.all([...new Set(pedidos.map(p => p.tel).filter(Boolean))].map(async t => { n[t] = (await le(`cartoes/${t}`)) || 0; }));
-    for (const p of pedidos) {
-      const el = /** @type {HTMLElement | null} */ ($app.querySelector(`[data-cartao="${p.dia}/${p.hora}"]`));
-      if (!el || !(p.tel in n) || p.contou || !servicoDe(p).corta || (!p.ok && acabou(p))) continue; // o que passou sem confirmar não é corte
-      const lugar = n[p.tel]++ % (PREMIO + 1); // o pedido de cima conta antes do de baixo
-      el.textContent = lugar === PREMIO ? 'Corte grátis' : `${lugar + 1}º de ${PREMIO} no cartão`;
-      el.classList.toggle('gratis', lugar === PREMIO);
-    }
+    const poe = (/** @type {typeof pedidos[number]} */ p, /** @type {number} */ lugar) => {
+      const linha = $app.querySelector(`[data-cartao="${p.dia}/${p.hora}"]`)?.closest('.pedido');
+      const el = linha?.querySelector('[data-cartao]'), s = linha?.querySelector('.servico'), gratis = lugar === PREMIO, falta = valor(p, gratis);
+      if (!el || !s) return;
+      el.textContent = gratis ? 'Corte grátis' : `${lugar + 1}º de ${PREMIO} no cartão`;
+      el.classList.toggle('gratis', gratis);
+      s.textContent = servicoDe(p).nome + (falta ? `, ${reais(falta)}` : '');
+    };
+    const daFidelidade = pedidos.filter(p => p.tel in n && servicoDe(p).corta);
+    // o que já entrou no cartão, do mais novo pro mais velho: é na hora de pagar, com o corte feito, que o preço certo importa
+    /** @type {Record<string, number>} */ const atras = {};
+    for (const p of daFidelidade.filter(p => p.contou).reverse()) { const k = (atras[p.tel] = (atras[p.tel] || 0) + 1); if (n[p.tel] >= k) poe(p, (n[p.tel] - k) % (PREMIO + 1)); }
+    // e o que vem: o pedido de cima conta antes do de baixo. o que passou sem confirmar não é corte
+    for (const p of daFidelidade.filter(p => !p.contou && (p.ok || !acabou(p)))) poe(p, n[p.tel]++ % (PREMIO + 1));
   }
 
   async function aceita(/** @type {string} */ alvo) {
