@@ -118,6 +118,20 @@ h2 span { font-weight: 400; font-size: 16px; color: var(--apagado); }
 label { display: block; margin-bottom: 12px; font-size: 15px; color: var(--apagado); }
 input { display: block; width: 100%; height: 56px; margin-top: 5px; padding: 0 16px; border: 0; border-radius: 12px; background: var(--botao); box-shadow: inset 0 0 0 1.5px var(--linha); font-size: 19px; color: var(--tinta); }
 
+/* os serviços na gaveta: três lado a lado, o escolhido acende */
+.servicos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 14px; padding: 0; border: 0; }
+.servicos legend { margin-bottom: 5px; padding: 0; font-size: 15px; color: var(--apagado); }
+.servicos label { position: relative; margin: 0; font-size: 17px; line-height: 1.15; color: #fff; }
+.servicos input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.servicos span { display: grid; align-content: center; justify-items: center; gap: 3px; height: 92px; padding: 6px 4px; border-radius: 14px; background: var(--botao); box-shadow: inset 0 0 0 1px var(--linha); text-align: center; }
+.servicos b { font-size: 21px; font-weight: 400; }
+.servicos small { font-size: 14px; color: var(--apagado); }
+.servicos :checked + span { background: #0a1610; box-shadow: inset 0 0 0 3px #e9fff2; }
+.servicos :checked + span b { font-weight: 700; }
+.servicos :focus-visible + span { outline: 3px solid var(--laranja); outline-offset: 2px; }
+.servicos :disabled + span { background: none; color: var(--morto); }
+.servicos :disabled + span small { color: var(--morto); }
+
 ::placeholder { color: var(--apagado); opacity: 1; }
 
 /* a barra de baixo: marcar, fidelidade, barbearia */
@@ -153,6 +167,7 @@ input { display: block; width: 100%; height: 56px; margin-top: 5px; padding: 0 1
 .pedido { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 0 12px 12px; border-top: 1px solid var(--linha); border-left: 5px solid var(--espera); }
 .pedido > :first-child { overflow-wrap: anywhere; }
 .pedido small { display: block; font-size: 14px; color: var(--apagado); }
+.pedido .servico { font-size: 16px; color: var(--tinta); }
 .pedido .gratis { font-weight: 700; color: var(--certo); }
 .pedido.ok { border-left-color: var(--certo); }
 .pedido.alvo { background: #e0b02a2e; }
