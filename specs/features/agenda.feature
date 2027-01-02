@@ -355,6 +355,25 @@ Funcionalidade: Agendar corte na Varanda
     Então aparece "não cabe mais 1 hora aqui"
     E o horário de 10h está livre
 
+  Cenário: se a resposta do corte e barba se perde, o serviço fica travado até fechar
+    Dado que a resposta do próximo pedido vai se perder
+    Quando Ana abre o link
+    E Ana abre o pedido das 10:00
+    E Ana confirma "Corte e barba"
+    Então aparece "Sem conexão, tenta de novo"
+    E o serviço não dá pra trocar
+    Quando Ana fecha a gaveta
+    Então no banco, ninguém pediu 10h de hoje
+    E o horário das 10:30 está livre
+
+  Cenário: outra aba marcou corte e barba por cima do horário aberto nesta
+    Quando Ana abre o link
+    E Ana abre o pedido das 10:30
+    E na outra aba Ana marca "Corte e barba" às 10h de hoje
+    E Ana confirma "Corte"
+    Então aparece "Corte e barba · R$ 60"
+    E no banco, o horário de 10h de hoje é de Ana
+
   Cenário: remarcar corte e barba solta os dois horários de antes
     Quando Ana marca "Corte e barba" às 10h de hoje
     E Ana remarca pras 15h sem mexer no serviço

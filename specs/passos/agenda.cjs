@@ -335,3 +335,9 @@ Então(/^os horários das (\d+:\d+) e das (\d+:\d+) estão ocupados$/, async ({ 
 Então(/^o horário das (\d+:\d+) está livre$/, ({ mundo }, h) => expect(botaoHora(mundo, h)).toBeEnabled());
 Então('ele vê {int} pedido, {string}, de {string}', async ({ mundo }, n, quem, s) => { await expect(mundo.p.locator('.pedido')).toHaveCount(n); await expect(mundo.p.locator('.pedido')).toContainText(quem); await expect(mundo.p.locator('.pedido .servico')).toContainText(s); });
 Então('dá pra escolher {string} e {string}, mas não {string}', async ({ mundo }, a, b, c) => { await expect(radio(mundo, a)).toBeEnabled(); await expect(radio(mundo, b)).toBeEnabled(); await expect(radio(mundo, c)).toBeDisabled(); });
+Então('o serviço não dá pra trocar', async ({ mundo }) => { await expect(radio(mundo, 'Corte')).toBeDisabled(); await expect(radio(mundo, 'Corte e barba')).toBeChecked(); });
+Quando('na outra aba {word} marca {string} às {int}h de hoje', async ({ mundo }, quem, s, h) => {
+  const p = await mundo.p.context().newPage(), la = { ...mundo, p };
+  await p.goto(mundo.p.url()); await abrePedido(la, `${h}:00`); await p.getByLabel('Seu nome').fill(quem); await p.getByLabel('Seu WhatsApp, com DDD').fill('79 99999-1234');
+  await confirmaServico(la, s); await expect(p.locator('#meu')).toContainText(`${h}:00`); await p.close();
+});

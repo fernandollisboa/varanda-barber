@@ -388,7 +388,9 @@
     const g = guarda(); g.nome = nome; g.tel = tel; grava(g);
     vendo = '';
     // um toque só: enquanto grava, o botão não responde
+    // e o serviço não muda mais: a resposta pode se perder com o pedido já gravado. pra trocar, fecha e abre de novo
     $('confirma').disabled = true; erro('');
+    /** @type {HTMLFieldSetElement} */ ($modal.querySelector('.servicos')).disabled = true;
     await marca(nome, tel, servico === 'corte' ? '' : servico);
   }
 
@@ -408,8 +410,11 @@
       // a resposta de antes pode ter se perdido com o pedido já gravado: se quem tá na hora sou eu, valeu
       // (ou foi a outra aba deste celular)
       const dono = agenda[d]?.[h]?.id, outra = (guarda().meus || []).slice(-1)[0];
-      if (dono && outra && outra.id === dono) { ({ id, chave } = outra); s = outra.servico ? { servico: outra.servico } : {}; }
-      if (dono !== id) { const g = guarda(); g.tentou = tentou().filter(t => t.id !== id); grava(g); return perdeu(dono ? 'Esse horário acabou de sair, escolhe outro' : 'O horário seguinte acabou de sair, e não cabe mais 1 hora aqui'); }
+      const minhaOutra = dono && outra?.id === dono;
+      if (minhaOutra && outra.dia === d && outra.hora === h) { ({ id, chave } = outra); s = outra.servico ? { servico: outra.servico } : {}; }
+      if (dono !== id) { const g = guarda(); g.tentou = tentou().filter(t => t.id !== id); grava(g);
+        perdeu(dono || servico !== 'dois' ? 'Esse horário acabou de sair, escolhe outro' : 'O horário seguinte acabou de sair, e não cabe mais 1 hora aqui');
+        return minhaOutra ? cliente() : undefined; } // a outra aba marcou aqui do lado: mostra o pedido dela
     }
     if (!remarcando) guardaPassado(); // o corte de antes, com o app aberto desde então, ainda conta
     // o pedido novo fica guardado antes de tudo; o horário velho só sai depois
@@ -505,7 +510,7 @@
   const leAgenda = async (/** @type {string} */ dia) => {
     const [ps, os] = await Promise.all([le(`agenda/${dia}`, `?${new URLSearchParams({ orderBy: '"$key"', endAt: JSON.stringify('~~' + minhaSenha()) })}`), leOcupado(dia)]);
     // a segunda metade de um corte e barba é o mesmo pedido: fica só a primeira
-    return Object.entries(clean(ps, ehPedido)).filter(([h, p]) => !(p.par && p.par < h)).sort(([a], [b]) => (a < b ? -1 : 1)).map(([hora, p]) => ({ dia, hora, ...p, id: os[hora]?.id || '', ok: !!os[hora]?.ok, contou: !!os[hora]?.contou }));
+    return Object.entries(clean(ps, ehPedido)).filter(([h, p]) => !(p.par && p.par < h && metades({ hora: p.par, servico: 'dois' })[1] === h)).sort(([a], [b]) => (a < b ? -1 : 1)).map(([hora, p]) => ({ dia, hora, ...p, id: os[hora]?.id || '', ok: !!os[hora]?.ok, contou: !!os[hora]?.contou }));
   };
   /** grava com a prova da senha. a prova de antes sai primeiro: no banco, uma prova usada não serve de novo.
    * uma gravação por vez, e mais uma chance se outro aparelho da barbearia entrou no meio
@@ -607,7 +612,7 @@
     else if (b.dataset.dia) trocaDia(b.dataset.dia);
     else if (b.dataset.hora) { if (passou(dia, b.dataset.hora)) return perdeu('Esse horário já passou, escolhe outro'); hora = hora === b.dataset.hora ? '' : b.dataset.hora; aviso = ''; pinta(); } // tocou de novo, desmarca
     else if (b.id === 'trocaTel') { trocaTel = true; pinta(); $('meuTel').focus(); }
-    else if (b.id === 'marcar') abreGaveta();
+    else if (b.id === 'marcar') { if (passou(dia, hora)) return perdeu('Esse horário já passou, escolhe outro'); abreGaveta(); }
     else if (b.id === 'fecha') fechaGaveta();
     else if (b.id === 'remarca') { remarcando = true; dia = aviso = ''; cliente(); }
     else if (b.id === 'volta') { remarcando = false; hora = aviso = ''; pinta(true); cliente(false); }

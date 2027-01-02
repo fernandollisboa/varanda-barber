@@ -129,8 +129,8 @@ input { display: block; width: 100%; height: 56px; margin-top: 5px; padding: 0 1
 .servicos :checked + span { background: #0a1610; box-shadow: inset 0 0 0 3px #e9fff2; }
 .servicos :checked + span b { font-weight: 700; }
 .servicos :focus-visible + span { outline: 3px solid var(--laranja); outline-offset: 2px; }
-.servicos :disabled + span { background: none; color: var(--morto); }
-.servicos :disabled + span small { color: var(--morto); }
+.servicos [disabled] + span { background: none; color: var(--morto); }
+.servicos [disabled] + span small { color: var(--morto); }
 
 ::placeholder { color: var(--apagado); opacity: 1; }
 
