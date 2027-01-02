@@ -410,7 +410,7 @@
       // a resposta de antes pode ter se perdido com o pedido já gravado: se quem tá na hora sou eu, valeu
       // (ou foi a outra aba deste celular)
       const dono = agenda[d]?.[h]?.id, outra = (guarda().meus || []).slice(-1)[0];
-      const minhaOutra = dono && outra?.id === dono;
+      const minhaOutra = !!outra?.id && hs.some(x => agenda[d]?.[x]?.id === outra.id);
       if (minhaOutra && outra.dia === d && outra.hora === h) { ({ id, chave } = outra); s = outra.servico ? { servico: outra.servico } : {}; }
       if (dono !== id) { const g = guarda(); g.tentou = tentou().filter(t => t.id !== id); grava(g);
         perdeu(dono || servico !== 'dois' ? 'Esse horário acabou de sair, escolhe outro' : 'O horário seguinte acabou de sair, e não cabe mais 1 hora aqui');

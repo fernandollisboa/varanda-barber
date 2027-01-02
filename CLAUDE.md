@@ -14,6 +14,7 @@ o mapa está no README.
   (`ocupado/.../contou`). a prova usada não serve de novo: apaga antes de gravar a próxima.
 - **mexeu no `database.rules.json`**, mexa no `_banco.cjs` e no `specs/regras.cjs`, que roda os mesmos casos nos dois. a senha se cria
   uma vez só, pelo link `?admin&criar`.
+- **serviços**: nome, preço e tempo ficam em `SERVICOS`, no `app.js`. no banco, sem `servico` é corte; `dois` (corte e barba) ocupa duas meias horas seguidas que entram e saem juntas. barba não conta no cartão. serviço novo pede mudança em `database.rules.json`.
 - **service worker**: mudou a estratégia, troque o nome `CACHE`.
 
 ## comandos
