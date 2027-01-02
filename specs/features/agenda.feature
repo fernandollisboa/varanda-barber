@@ -368,6 +368,12 @@ Funcionalidade: Agendar corte na Varanda
     Então dá pra escolher "Corte" e "Barba", mas não "Corte e barba"
     E aparece "fecha às 19h"
 
+  Cenário: remarcando pro lado do próprio horário, o app diz que o seguinte é o da pessoa
+    Quando Ana marca "Corte" às 11h de hoje
+    E Ana remarca e abre o pedido das 10:30
+    Então dá pra escolher "Corte" e "Barba", mas não "Corte e barba"
+    E aparece "11:00 é o seu"
+
   Cenário: se o horário seguinte sai enquanto a pessoa escreve, o app explica
     Quando Ana abre o link
     E Ana abre o pedido das 10:00

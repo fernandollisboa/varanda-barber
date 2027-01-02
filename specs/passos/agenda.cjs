@@ -341,3 +341,4 @@ Quando('na outra aba {word} marca {string} às {int}h de hoje', async ({ mundo }
   await p.goto(mundo.p.url()); await abrePedido(la, `${h}:00`); await p.getByLabel('Seu nome').fill(quem); await p.getByLabel('Seu WhatsApp, com DDD').fill('79 99999-1234');
   await confirmaServico(la, s); await expect(p.locator('#meu')).toContainText(`${h}:00`); await p.close();
 });
+Quando(/^(\w+) remarca e abre o pedido das (\d+:\d+)$/, async ({ mundo }, _quem, h) => { await mundo.p.getByRole('button', { name: 'remarcar' }).click(); await abrePedido(mundo, h); });
