@@ -25,13 +25,15 @@
   // o que dá pra marcar. no banco, sem serviço escrito é corte. o de duas metades ocupa a hora escolhida e a seguinte
   /** @typedef {{ nome: string, preco: number, metades: number, corta: boolean }} Servico @type {Record<string, Servico>} */
   const SERVICOS = {
-    corte: { nome: 'Corte', preco: 25, metades: 1, corta: true },
-    barba: { nome: 'Barba', preco: 35, metades: 1, corta: false },
+    corte: { nome: 'Corte', preco: 35, metades: 1, corta: true },
+    barba: { nome: 'Barba', preco: 25, metades: 1, corta: false },
     dois: { nome: 'Corte e barba', preco: 60, metades: 2, corta: true },
   };
   const servicoDe = (/** @type {any} */ v) => (v?.servico === 'barba' || v?.servico === 'dois' ? SERVICOS[v.servico] : SERVICOS.corte);
   /** os horários que um pedido ocupa: '' quando a segunda metade passa do fim do dia */
   const metades = (/** @type {{ hora: string, servico?: string }} */ v) => (servicoDe(v).metades === 2 ? [v.hora, HORAS[HORAS.indexOf(v.hora) + 1] || ''] : [v.hora]);
+  /** quanto a pessoa paga: o prêmio é um corte, então no corte e barba ela ainda paga a barba */
+  const valor = (/** @type {any} */ v, gratis = false) => servicoDe(v).preco - (gratis && servicoDe(v).corta ? SERVICOS.corte.preco : 0);
   const reais = (/** @type {number} */ n) => 'R$\u00a0' + n;
 
   /** o pedido, que só o barbeiro lê, e a hora ocupada, que todo mundo vê e não diz de quem é
@@ -283,7 +285,7 @@
   const ateQuando = (/** @type {{ hora: string, servico?: string }} */ v) => { const f = minutos(v.hora) + 30 * servicoDe(v).metades; return servicoDe(v).metades > 1 ? `, até ${Math.floor(f / 60)}:${String(f % 60).padStart(2, '0')}` : ''; };
   // o pedido em aberto, como um passe
   const telaPedido = (/** @type {{ dia: string, hora: string, nome: string, tel: string, servico: string, ok: boolean }} */ m, gratis = ganhou(m.tel) && !acabou(m) && servicoDe(m).corta) => `<h1>${m.ok ? 'Tá marcado' : 'Quase lá'}</h1>
-      <div id="meu"><section class="passe"><div class="cima"><span class="marca" aria-hidden="true"></span>${porExtenso(m.dia)}${ateQuando(m)}<b class="quando">${hhDe(m.hora)}</b>${esc(m.nome)} · ${servicoDe(m).nome}${gratis ? '' : ' · ' + reais(servicoDe(m).preco)}</div>
+      <div id="meu"><section class="passe"><div class="cima"><span class="marca" aria-hidden="true"></span>${porExtenso(m.dia)}${ateQuando(m)}<b class="quando">${hhDe(m.hora)}</b>${esc(m.nome)} · ${servicoDe(m).nome}${!gratis ? ' · ' + reais(valor(m)) : valor(m, true) ? ` · ${reais(valor(m, true))}, com o corte grátis` : ' grátis'}</div>
         <p class="status ${m.ok ? 'ok' : 'espera'}">${m.ok ? `${ic('ok')} Confirmado` : `Falta o ${BARBEIRO} confirmar`}</p></section>
       <div class="acoes"><a class="botao principal" id="zap" target="_blank" rel="noopener" href="https://wa.me/${ZAP}?text=${encodeURIComponent(
         `Oi! Pedi ${servicoDe(m).nome.toLowerCase()} na Varanda Barber ${rotulo(m.dia)} às ${hhDe(m.hora)} (${m.nome}). ${gratis ? 'É o meu corte grátis da fidelidade. ' : ''}Aceita aqui: ${location.origin}${location.pathname}?admin&pedido=${m.dia}/${m.hora}`,
@@ -580,6 +582,8 @@
       const lugar = n[p.tel]++ % (PREMIO + 1); // o pedido de cima conta antes do de baixo
       el.textContent = lugar === PREMIO ? 'Corte grátis' : `${lugar + 1}º de ${PREMIO} no cartão`;
       el.classList.toggle('gratis', lugar === PREMIO);
+      const s = el.closest('.pedido')?.querySelector('.servico'), falta = valor(p, true);
+      if (s && lugar === PREMIO) s.textContent = servicoDe(p).nome + (falta ? `, ${reais(falta)}` : '');
     }
   }
 

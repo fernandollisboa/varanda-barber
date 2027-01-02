@@ -338,6 +338,15 @@ Funcionalidade: Agendar corte na Varanda
     Então no banco, o cartão de "79988887777" tem 1 corte
     E no banco, o cartão de "79999991234" tem 0 cortes
 
+  Cenário: com o corte grátis, no corte e barba a pessoa paga só a barba
+    Dado que Ana já fez 10 cortes
+    Quando Ana marca "Corte e barba" às 10h de hoje
+    Então aparece "Corte e barba · R$ 25, com o corte grátis"
+    E a mensagem pro Luique diz "É o meu corte grátis da fidelidade"
+    Quando o barbeiro abre a agenda
+    Então ele vê 1 pedido, "10:00, até 11:00 · Ana", de "Corte e barba, R$ 25"
+    E no pedido de Ana aparece "Corte grátis"
+
   Cenário: sem uma hora inteira livre, corte e barba não dá pra escolher
     Dado que Bia pediu o horário de 11h de hoje
     Quando Ana abre o link
