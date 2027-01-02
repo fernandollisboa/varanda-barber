@@ -6,38 +6,47 @@ const campos = (v, ks) => v && typeof v === 'object' && Object.keys(v).sort().jo
 class Banco {
   constructor() { this.agenda = {}; this.ocupado = {}; this.largou = {}; this.cartoes = {}; this.senhas = new Set(); this.prova = null; this.listagens = 0; this.n = 0; }
   /** um pedido já feito, pros cenários: devolve o que o celular de quem pediu guarda */
-  pede(dia, hora, nome, tel = '79999990000') {
+  pede(dia, hora, nome, tel = '79999990000', servico = '') {
     const id = (++this.n).toString(16).padStart(32, '0'), chave = (++this.n).toString(16).padStart(32, '0');
-    (this.agenda[dia] ||= {})[hora] = { nome, tel, chave, em: Date.now() }; (this.ocupado[dia] ||= {})[hora] = { id, em: Date.now() };
-    return { dia, hora, tel, nome, id, chave };
+    const fim = hora.endsWith('00') ? hora.replace(/00$/, '30') : 'h' + String(+hora.slice(1, 3) + 1).padStart(2, '0') + '00', s = servico ? { servico } : {};
+    for (const [x, par] of servico === 'dois' ? [[hora, fim], [fim, hora]] : [[hora]]) {
+      (this.agenda[dia] ||= {})[x] = { nome, tel, chave, em: Date.now(), ...s, ...(par ? { par } : {}) }; (this.ocupado[dia] ||= {})[x] = { id, em: Date.now() };
+    }
+    return { dia, hora, tel, nome, id, chave, ...s };
   }
   tira(dia, hora) { delete this.agenda[dia][hora]; delete this.ocupado[dia][hora]; }
   /** o que mudou numa gravação na raiz: passa inteira ou não passa. null = negado */
   junta(v) {
     const ks = Object.keys(v), partes = ks.map(k => k.split('/')), de = no => partes.filter(p => p[0] === no);
     const [alvo] = [...de('agenda'), ...de('ocupado')]; if (!alvo) return null;
-    const [, d, h] = alvo, a = `agenda/${d}/${h}`, o = `ocupado/${d}/${h}`, l = `largou/${d}/${h}`, sao = (...x) => ks.slice().sort().join() === x.sort().join();
-    if (!DIA.test(d) || !HORA.test(h)) return null;
-    const ped = this.agenda[d]?.[h], ocu = this.ocupado[d]?.[h];
-    if (sao(a, o) && v[a] && v[o]) { // marcar
-      const p = v[a], q = v[o];
-      const certo = !ped && !ocu && campos(p, 'chave,em,nome,tel') && campos(q, 'em,id') && ehAgora(p.em) && ehAgora(q.em) && HEX.test(q.id) && HEX.test(p.chave)
-        && p.chave !== this.largou[d]?.[h] && typeof p.nome === 'string' && p.nome.length > 0 && p.nome.length <= 40 && TEL.test(p.tel);
+    const [, d, h] = alvo, o = `ocupado/${d}/${h}`, sao = (...x) => ks.slice().sort().join() === x.sort().join();
+    const hs = de('agenda').map(p => p[2]); // uma hora, ou as duas metades de um corte e barba
+    if (!DIA.test(d) || [h, ...hs].some(x => !HORA.test(x))) return null;
+    const ocu = this.ocupado[d]?.[h], A = x => `agenda/${d}/${x}`, O = x => `ocupado/${d}/${x}`, L = x => `largou/${d}/${x}`;
+    if (hs.length && sao(...hs.flatMap(x => [A(x), O(x)])) && hs.every(x => v[A(x)] && v[O(x)])) { // marcar
+      const certo = hs.every(x => {
+        const { servico, par, ...p } = v[A(x)], q = v[O(x)], outra = v[A(par)];
+        return !this.agenda[d]?.[x] && !this.ocupado[d]?.[x] && campos(p, 'chave,em,nome,tel') && campos(q, 'em,id') && ehAgora(p.em) && ehAgora(q.em) && HEX.test(q.id) && HEX.test(p.chave)
+          && p.chave !== this.largou[d]?.[x] && typeof p.nome === 'string' && p.nome.length > 0 && p.nome.length <= 40 && TEL.test(p.tel)
+          && [undefined, 'barba', 'dois'].includes(servico) && (servico === 'dois') === (par !== undefined)
+          && (par === undefined || (HORA.test(par) && par !== x && outra?.par === x && outra.chave === p.chave));
+      });
       if (!certo) return null;
-      (this.agenda[d] ||= {})[h] = { ...p, em: Date.now() }; (this.ocupado[d] ||= {})[h] = { ...q, em: Date.now() };
+      for (const x of hs) { (this.agenda[d] ||= {})[x] = { ...v[A(x)], em: Date.now() }; (this.ocupado[d] ||= {})[x] = { ...v[O(x)], em: Date.now() }; }
       return v;
     }
-    if (sao(a, o, l) && v[a] === null && v[o] === null) { // soltar, com a chave de quem marcou
-      if (!ped || v[l] !== ped.chave) return null;
-      this.tira(d, h); (this.largou[d] ||= {})[h] = v[l];
+    if (hs.length && sao(...hs.flatMap(x => [A(x), O(x), L(x)])) && hs.every(x => v[A(x)] === null && v[O(x)] === null)) { // soltar, com a chave de quem marcou
+      if (!hs.every(x => { const p = this.agenda[d]?.[x]; return p && v[L(x)] === p.chave && (!p.par || hs.includes(p.par)); })) return null;
+      for (const x of hs) { this.tira(d, x); (this.largou[d] ||= {})[x] = v[L(x)]; }
       return v;
     }
+    const ped = this.agenda[d]?.[h];
     // confirmar e somar o corte: só com a prova da senha, que não pode já estar lá
     const s = v.prova, senhaCerta = s && !this.prova && ehAgora(s.em) && typeof s.s === 'string' && SENHA_OK.test(s.s) && this.senhas.has(s.s) && s.alvo === `${d} ${h}`;
     if (!senhaCerta || !ocu) return null;
-    if (sao(`${o}/ok`, 'prova') && v[`${o}/ok`] === true) { ocu.ok = true; this.prova = s; return v; }
+    if (sao(`${o}/ok`, 'prova') && v[`${o}/ok`] === true && !(ped.par < h)) { ocu.ok = true; this.prova = s; return v; }
     const c = `cartoes/${s.tel}`;
-    if (TEL.test(s.tel) && sao(`${o}/contou`, c, 'prova') && v[`${o}/contou`] === true && v[c]?.['.sv']?.increment === 1 && ocu.ok && !ocu.contou) {
+    if (TEL.test(s.tel) && sao(`${o}/contou`, c, 'prova') && v[`${o}/contou`] === true && v[c]?.['.sv']?.increment === 1 && ocu.ok && !ocu.contou && ped.servico !== 'barba') {
       ocu.contou = true; this.cartoes[s.tel] = (this.cartoes[s.tel] || 0) + 1; this.prova = s; return v;
     }
     return null;

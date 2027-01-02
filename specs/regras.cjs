@@ -71,6 +71,32 @@ module.exports = async function regras(fala) {
   await nega('marcar com uma chave já gasta', 'PATCH', '', pede('h1400', { id: HEX('3'), chave: HEX('f') }));
   await passa('outra pessoa pega a hora', 'PATCH', '', pede('h1400', { id: HEX('1'), chave: HEX('2'), nome: 'Bruno' }));
   await nega('a chave velha não apaga o pedido novo', 'PATCH', '', larga('h1400', HEX('f')));
+
+  // os serviços: barba leva uma hora só, corte e barba leva duas metades que entram e saem juntas
+  const dois = (h1, h2, mais = {}) => ({ ...pede(h1, { id: HEX('5'), chave: HEX('6'), servico: 'dois', par: h2, ...mais }), ...pede(h2, { id: HEX('5'), chave: HEX('6'), servico: 'dois', par: h1 }) });
+  const apaga = () => passa('apagar a prova', 'DELETE', 'prova');
+  await nega('serviço que não existe', 'PATCH', '', pede('h1500', { servico: 'luzes' }));
+  await nega('corte e barba numa metade só', 'PATCH', '', pede('h1500', { servico: 'dois', par: 'h1530' }));
+  await nega('corte e barba sem dizer a outra metade', 'PATCH', '', pede('h1500', { servico: 'dois' }));
+  await nega('barba com outra metade', 'PATCH', '', { ...pede('h1500', { servico: 'barba', par: 'h1530' }), ...pede('h1530', { servico: 'barba', par: 'h1500' }) });
+  await nega('metade que é par dela mesma', 'PATCH', '', pede('h1500', { servico: 'dois', par: 'h1500' }));
+  await nega('metades com chaves diferentes', 'PATCH', '', dois('h1500', 'h1530', { chave: HEX('7') }));
+  await nega('corte e barba com a segunda metade tomada', 'PATCH', '', dois('h1330', 'h1400'));
+  await passa('pedir barba', 'PATCH', '', pede('h1700', { id: HEX('8'), chave: HEX('9'), servico: 'barba' }));
+  await passa('confirmar a barba', 'PATCH', '', aceita('h1700', SENHA)); await apaga();
+  await nega('barba não conta no cartão', 'PATCH', '', conta('h1700', SENHA));
+  await passa('pedir corte e barba', 'PATCH', '', dois('h1500', 'h1530'));
+  await nega('confirmar a segunda metade', 'PATCH', '', aceita('h1530', SENHA));
+  await nega('contar a segunda metade', 'PATCH', '', conta('h1530', SENHA));
+  await passa('confirmar o corte e barba', 'PATCH', '', aceita('h1500', SENHA)); await apaga();
+  await passa('contar o corte e barba', 'PATCH', '', conta('h1500', SENHA)); await apaga();
+  igual('contou um corte só', await passa('ler o cartão', 'GET', 'cartoes/79999991234'), 2);
+  await nega('soltar só a primeira metade', 'PATCH', '', larga('h1500', HEX('6')));
+  await nega('soltar só a segunda metade', 'PATCH', '', larga('h1530', HEX('6')));
+  await nega('soltar as duas com a chave errada', 'PATCH', '', { ...larga('h1500', HEX('0')), ...larga('h1530', HEX('0')) });
+  await passa('soltar as duas', 'PATCH', '', { ...larga('h1500', HEX('6')), ...larga('h1530', HEX('6')) });
+  const sobra = await passa('ver depois de soltar', 'GET', `ocupado/${D}`);
+  igual('as duas ficaram livres', [sobra?.h1500, sobra?.h1530], [undefined, undefined]);
   return erros;
 };
 
