@@ -125,7 +125,7 @@ input { display: block; width: 100%; height: 56px; margin-top: 5px; padding: 0 1
 .servicos input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .servicos span { display: grid; align-content: center; justify-items: center; gap: 3px; height: 92px; padding: 6px 4px; border-radius: 14px; background: var(--botao); box-shadow: inset 0 0 0 1px var(--linha); text-align: center; }
 .servicos b { font-size: 21px; font-weight: 400; }
-.servicos small { font-size: 14px; color: var(--apagado); }
+.servicos small { white-space: nowrap; font-size: 14px; color: var(--apagado); }
 .servicos :checked + span { background: #0a1610; box-shadow: inset 0 0 0 3px #e9fff2; }
 .servicos :checked + span b { font-weight: 700; }
 .servicos :focus-visible + span { outline: 3px solid var(--laranja); outline-offset: 2px; }
