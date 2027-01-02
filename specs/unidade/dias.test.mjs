@@ -4,7 +4,7 @@ import { afterEach, mock, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { doApp } from './_recorte.mjs';
 
-const app = doApp(['HORAS', 'MANHA', 'DIAS', 'ehDia', 'ehHora', 'iso', 'SEMANA', 'rotulo', 'hhDe', 'minutos', 'agoraMin', 'proximosDias', 'apelido', 'porExtenso', 'passou', 'acabou']);
+const app = doApp(['HORAS', 'MANHA', 'DIAS', 'ehDia', 'ehHora', 'iso', 'SEMANA', 'rotulo', 'hhDe', 'minutos', 'agoraMin', 'proximosDias', 'apelido', 'porExtenso', 'passou', 'acabou', 'SERVICOS', 'servicoDe', 'metades', 'ateQuando']);
 const agora = quando => { mock.timers.reset(); mock.timers.enable({ apis: ['Date'], now: new Date(quando) }); };
 afterEach(() => mock.timers.reset());
 
@@ -47,4 +47,17 @@ test('a hora passa quando começa, e o corte acaba meia hora depois', () => {
     agora(`2026-03-10T${hora}:00-03:00`);
     assert.deepEqual([app.passou(dez.dia, dez.hora), app.acabou(dez)], [passou, acabou], hora);
   }
+});
+test('corte e barba leva a hora escolhida e a seguinte, e não cabe no último horário', () => {
+  assert.deepEqual(app.metades({ hora: 'h1000', servico: 'dois' }), ['h1000', 'h1030']);
+  assert.deepEqual(app.metades({ hora: 'h1230', servico: 'dois' }), ['h1230', 'h1300']);
+  assert.deepEqual(app.metades({ hora: 'h1830', servico: 'dois' }), ['h1830', '']);
+  for (const servico of ['barba', '', undefined, 'constructor']) assert.deepEqual(app.metades({ hora: 'h1000', servico }), ['h1000']);
+  assert.equal(app.ateQuando({ hora: 'h1030', servico: 'dois' }), ', até 11:30');
+  assert.equal(app.ateQuando({ hora: 'h1030' }), '');
+});
+test('corte e barba acaba uma hora depois', () => {
+  const v = { dia: '2026-03-10', hora: 'h1000', servico: 'dois' };
+  agora('2026-03-10T10:30:00-03:00'); assert.ok(!app.acabou(v));
+  agora('2026-03-10T11:00:00-03:00'); assert.ok(app.acabou(v));
 });

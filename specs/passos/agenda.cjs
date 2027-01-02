@@ -315,3 +315,29 @@ Então('o nome aparece escrito como foi digitado e nenhum código rodou', async 
   await expect(mundo.p.locator('.pedido')).toContainText(MALDADE); await expect(mundo.p.locator('.pedido img')).toHaveCount(0);
   expect(await mundo.p.evaluate(() => /** @type {any} */ (window).pegou)).toBeUndefined();
 });
+const marcaServico = async (/** @type {any} */ mundo, /** @type {string} */ quem, /** @type {string} */ servico, /** @type {number} */ h, tel = '(79) 99999-1234') => {
+  await mundo.abre(quem); await abrePedido(mundo, `${h}:00`); await mundo.p.getByLabel('Seu nome').fill(quem); await mundo.p.getByLabel('Seu WhatsApp, com DDD').fill(tel);
+  await confirmaServico(mundo, servico); await expect(mundo.p.locator('#meu')).toContainText(`${h}:00`);
+};
+const radio = (/** @type {any} */ mundo, /** @type {string} */ s) => mundo.p.getByRole('radio', { name: new RegExp(`^${s}\\s*R`) });
+const abrePedido = async (/** @type {any} */ mundo, /** @type {string} */ h) => { await mundo.p.getByRole('button', { name: 'ter 10/3' }).click(); await botaoHora(mundo, h).click(); await mundo.p.getByRole('button', { name: 'Marcar', exact: true }).click(); };
+const confirmaServico = async (/** @type {any} */ mundo, /** @type {string} */ s) => { await radio(mundo, s).check(); await mundo.p.getByRole('button', { name: 'confirmar' }).click(); };
+Quando('{word} marca {string} às {int}h de hoje', ({ mundo }, quem, s, h) => marcaServico(mundo, quem, s, h));
+Quando('{word} marca {string} às {int}h de hoje com outro WhatsApp', ({ mundo }, quem, s, h) => marcaServico(mundo, quem, s, h, '79 98888-7777'));
+Quando(/^(\w+) abre o pedido das (\d+:\d+)$/, ({ mundo }, _quem, h) => abrePedido(mundo, h));
+Quando('{word} confirma {string}', async ({ mundo }, quem, s) => { await mundo.p.getByLabel('Seu nome').fill(quem); await mundo.p.getByLabel('Seu WhatsApp, com DDD').fill('79 99999-1234'); await confirmaServico(mundo, s); });
+Quando('nisso Bia pega o horário das 10:30', ({ mundo }) => { mundo.banco.pede(HOJE, 'h1030', 'Bia'); });
+Quando('{word} remarca pras {int}h sem mexer no serviço', async ({ mundo }, _quem, h) => {
+  await mundo.p.getByRole('button', { name: 'remarcar' }).click(); await abrePedido(mundo, `${h}:00`); await mundo.p.getByRole('button', { name: 'confirmar' }).click(); await expect(mundo.p.locator('#meu')).toContainText(`${h}:00`);
+  await expect.poll(() => Object.keys(mundo.banco.ocupado[HOJE]).length).toBe(2);
+});
+Então(/^os horários das (\d+:\d+) e das (\d+:\d+) estão ocupados$/, async ({ mundo }, a, b) => { await expect(botaoHora(mundo, a)).toBeDisabled(); await expect(botaoHora(mundo, b)).toBeDisabled(); });
+Então(/^o horário das (\d+:\d+) está livre$/, ({ mundo }, h) => expect(botaoHora(mundo, h)).toBeEnabled());
+Então('ele vê {int} pedido, {string}, de {string}', async ({ mundo }, n, quem, s) => { await expect(mundo.p.locator('.pedido')).toHaveCount(n); await expect(mundo.p.locator('.pedido')).toContainText(quem); await expect(mundo.p.locator('.pedido .servico')).toContainText(s); });
+Então('dá pra escolher {string} e {string}, mas não {string}', async ({ mundo }, a, b, c) => { await expect(radio(mundo, a)).toBeEnabled(); await expect(radio(mundo, b)).toBeEnabled(); await expect(radio(mundo, c)).toBeDisabled(); });
+Então('o serviço não dá pra trocar', async ({ mundo }) => { await expect(radio(mundo, 'Corte')).toBeDisabled(); await expect(radio(mundo, 'Corte e barba')).toBeChecked(); });
+Quando('na outra aba {word} marca {string} às {int}h de hoje', async ({ mundo }, quem, s, h) => {
+  const p = await mundo.p.context().newPage(), la = { ...mundo, p };
+  await p.goto(mundo.p.url()); await abrePedido(la, `${h}:00`); await p.getByLabel('Seu nome').fill(quem); await p.getByLabel('Seu WhatsApp, com DDD').fill('79 99999-1234');
+  await confirmaServico(la, s); await expect(p.locator('#meu')).toContainText(`${h}:00`); await p.close();
+});

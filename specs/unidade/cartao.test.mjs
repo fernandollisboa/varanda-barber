@@ -5,7 +5,7 @@ import { doApp } from './_recorte.mjs';
 
 const TEL = '79999991234', OUTRO = '79988887777';
 /** o cartão de um celular que guarda isto */
-const cartao = celular => doApp(['ehDia', 'ehHora', 'ehTel', 'valido', 'contar', 'PREMIO', 'meuTel', 'total', 'noCartao', 'temPraConferir', 'ganhou'], `const vendo = '', guarda = () => (${JSON.stringify({ tel: TEL, ...celular })});`);
+const cartao = celular => doApp(['SERVICOS', 'servicoDe', 'ehDia', 'ehHora', 'ehTel', 'valido', 'contar', 'PREMIO', 'meuTel', 'total', 'noCartao', 'temPraConferir', 'ganhou'], `const vendo = '', guarda = () => (${JSON.stringify({ tel: TEL, ...celular })});`);
 const corte = (feito, tel = TEL, id = 'a') => ({ dia: '2026-03-10', hora: 'h1000', id, tel, ...(feito ? { feito: true } : {}) });
 
 test('o lugar no cartão, corte a corte', () => {
@@ -31,4 +31,8 @@ test('o corte de outro número não entra no meu cartão', () => {
 test('sem ter lido o cartão, não inventa zero', () => assert.equal(cartao({}).total(), null));
 test('celular com coisa estragada guardada não quebra a conta', () => {
   assert.equal(cartao({ cartoes: { [TEL]: 2 }, contar: [null, {}, { dia: 'x', hora: 'y', id: 'z', feito: true, tel: TEL }] }).total(), 2);
+});
+test('barba esperando confirmação não segura o corte grátis', () => {
+  assert.ok(cartao({ cartoes: { [TEL]: 10 }, contar: [{ ...corte(false), servico: 'barba' }] }).ganhou());
+  assert.ok(!cartao({ cartoes: { [TEL]: 10 }, contar: [{ ...corte(false), servico: 'dois' }] }).ganhou());
 });

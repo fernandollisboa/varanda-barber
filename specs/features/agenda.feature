@@ -317,6 +317,72 @@ Funcionalidade: Agendar corte na Varanda
     Quando Ana toca no horário das 11:00
     Então o horário das 11:00 está escolhido e dá pra marcar
 
+  Cenário: corte e barba ocupa dois horários seguidos e é um pedido só
+    Quando Ana marca "Corte e barba" às 10h de hoje
+    Então aparece "Corte e barba · R$ 60"
+    E a mensagem pro Luique diz "Pedi corte e barba"
+    Quando Bia abre o link
+    Então os horários das 10:00 e das 10:30 estão ocupados
+    Quando o barbeiro abre a agenda
+    Então ele vê 1 pedido, "10:00, até 11:00 · Ana", de "Corte e barba"
+    Quando o barbeiro aceita o pedido de Ana pelo link dele
+    Então Ana vê "Confirmado"
+
+  Cenário: barba não conta no cartão, e corte e barba conta um corte
+    Quando Ana marca "Barba" às 9h de hoje
+    E o Luique confirma o pedido das 9h de hoje
+    E Bia marca "Corte e barba" às 10h de hoje com outro WhatsApp
+    E o Luique confirma o pedido das 10h de hoje
+    E no celular do barbeiro também são 15h
+    E o Luique abre a agenda
+    Então no banco, o cartão de "79988887777" tem 1 corte
+    E no banco, o cartão de "79999991234" tem 0 cortes
+
+  Cenário: sem uma hora inteira livre, corte e barba não dá pra escolher
+    Dado que Bia pediu o horário de 11h de hoje
+    Quando Ana abre o link
+    E Ana abre o pedido das 10:30
+    Então dá pra escolher "Corte" e "Barba", mas não "Corte e barba"
+    Quando Ana fecha a gaveta
+    E Ana abre o pedido das 18:30
+    Então dá pra escolher "Corte" e "Barba", mas não "Corte e barba"
+
+  Cenário: se o horário seguinte sai enquanto a pessoa escreve, o app explica
+    Quando Ana abre o link
+    E Ana abre o pedido das 10:00
+    E nisso Bia pega o horário das 10:30
+    E Ana confirma "Corte e barba"
+    Então aparece "não cabe mais 1 hora aqui"
+    E o horário de 10h está livre
+
+  Cenário: se a resposta do corte e barba se perde, o serviço fica travado até fechar
+    Dado que a resposta do próximo pedido vai se perder
+    Quando Ana abre o link
+    E Ana abre o pedido das 10:00
+    E Ana confirma "Corte e barba"
+    Então aparece "Sem conexão, tenta de novo"
+    E o serviço não dá pra trocar
+    Quando Ana fecha a gaveta
+    Então no banco, ninguém pediu 10h de hoje
+    E o horário das 10:30 está livre
+
+  Cenário: outra aba marcou corte e barba por cima do horário aberto nesta
+    Quando Ana abre o link
+    E Ana abre o pedido das 10:30
+    E na outra aba Ana marca "Corte e barba" às 10h de hoje
+    E Ana confirma "Corte"
+    Então aparece "Corte e barba · R$ 60"
+    E no banco, o horário de 10h de hoje é de Ana
+
+  Cenário: remarcar corte e barba solta os dois horários de antes
+    Quando Ana marca "Corte e barba" às 10h de hoje
+    E Ana remarca pras 15h sem mexer no serviço
+    Então aparece "Corte e barba"
+    Quando Bia abre o link
+    Então os horários das 15:00 e das 15:30 estão ocupados
+    E o horário de 10h está livre
+    E o horário das 10:30 está livre
+
   Cenário: trocar de dia desliza os horários pro lado certo
     Quando Ana abre o link
     E Ana toca no dia seguinte
