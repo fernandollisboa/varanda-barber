@@ -299,7 +299,7 @@
         <form id="verCartao" novalidate><label>Seu WhatsApp, com DDD<input id="meuTel" type="tel" inputmode="numeric" maxlength="20" autocomplete="tel-national"></label>
         <button class="principal">Ver meu cartão</button><p class="erro" id="erroTel" role="alert"></p></form></div>`;
     const n = noCartao(), falta = PREMIO - n;
-    const premio = temPraConferir() ? 'Seu último corte espera confirmação' : `${ic('ok')} ${meu && meu.tel === tel && !acabou(meu) && servicoDe(meu).corta ? `O de ${rotulo(meu.dia)} é grátis` : 'O próximo é grátis'}`;
+    const premio = temPraConferir() ? 'Seu último corte espera confirmação' : `${ic('ok')} ${meu && meu.tel === tel && !acabou(meu) && servicoDe(meu).corta ? `O corte de ${rotulo(meu.dia)} é grátis` : 'O próximo é grátis'}`;
     return `<h1>Fidelidade</h1>
       <section class="passe fiel"><div class="cima"><span class="marca" aria-hidden="true"></span><span class="nome">${esc(nome) || 'Seu cartão'}</span><b class="quando">${t === null ? '…' : n}</b>de ${PREMIO} cortes
         <div class="selos" aria-hidden="true">${Array.from({ length: PREMIO }, (_, i) => `<i${i < n ? ' class="feito"' : ''}></i>`).join('')}</div></div>
@@ -576,15 +576,20 @@
   async function mostraCartoes(/** @type {Awaited<ReturnType<typeof leAgenda>>} */ pedidos) {
     /** @type {Record<string, number>} */ const n = {};
     await Promise.all([...new Set(pedidos.map(p => p.tel).filter(Boolean))].map(async t => { n[t] = (await le(`cartoes/${t}`)) || 0; }));
-    for (const p of pedidos) {
-      const el = /** @type {HTMLElement | null} */ ($app.querySelector(`[data-cartao="${p.dia}/${p.hora}"]`));
-      if (!el || !(p.tel in n) || p.contou || !servicoDe(p).corta || (!p.ok && acabou(p))) continue; // o que passou sem confirmar não é corte
-      const lugar = n[p.tel]++ % (PREMIO + 1); // o pedido de cima conta antes do de baixo
-      el.textContent = lugar === PREMIO ? 'Corte grátis' : `${lugar + 1}º de ${PREMIO} no cartão`;
-      el.classList.toggle('gratis', lugar === PREMIO);
-      const s = el.closest('.pedido')?.querySelector('.servico'), falta = valor(p, true);
-      if (s && lugar === PREMIO) s.textContent = servicoDe(p).nome + (falta ? `, ${reais(falta)}` : '');
-    }
+    const poe = (/** @type {typeof pedidos[number]} */ p, /** @type {number} */ lugar) => {
+      const linha = $app.querySelector(`[data-cartao="${p.dia}/${p.hora}"]`)?.closest('.pedido');
+      const el = linha?.querySelector('[data-cartao]'), s = linha?.querySelector('.servico'), gratis = lugar === PREMIO, falta = valor(p, gratis);
+      if (!el || !s) return;
+      el.textContent = gratis ? 'Corte grátis' : `${lugar + 1}º de ${PREMIO} no cartão`;
+      el.classList.toggle('gratis', gratis);
+      s.textContent = servicoDe(p).nome + (falta ? `, ${reais(falta)}` : '');
+    };
+    const daFidelidade = pedidos.filter(p => p.tel in n && servicoDe(p).corta);
+    // o que já entrou no cartão, do mais novo pro mais velho: é na hora de pagar, com o corte feito, que o preço certo importa
+    /** @type {Record<string, number>} */ const atras = {};
+    for (const p of daFidelidade.filter(p => p.contou).reverse()) { const k = (atras[p.tel] = (atras[p.tel] || 0) + 1); if (n[p.tel] >= k) poe(p, (n[p.tel] - k) % (PREMIO + 1)); }
+    // e o que vem: o pedido de cima conta antes do de baixo. o que passou sem confirmar não é corte
+    for (const p of daFidelidade.filter(p => !p.contou && (p.ok || !acabou(p)))) poe(p, n[p.tel]++ % (PREMIO + 1));
   }
 
   async function aceita(/** @type {string} */ alvo) {

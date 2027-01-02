@@ -346,6 +346,12 @@ Funcionalidade: Agendar corte na Varanda
     Quando o barbeiro abre a agenda
     Então ele vê 1 pedido, "10:00, até 11:00 · Ana", de "Corte e barba, R$ 25"
     E no pedido de Ana aparece "Corte grátis"
+    Quando o Luique confirma o pedido das 10h de hoje
+    E no celular do barbeiro também são 15h
+    E o Luique abre a agenda
+    Então no banco, o cartão de "79999991234" tem 11 cortes
+    E no pedido de Ana aparece "Corte e barba, R$ 25"
+    E no pedido de Ana aparece "Corte grátis"
 
   Cenário: sem uma hora inteira livre, corte e barba não dá pra escolher
     Dado que Bia pediu o horário de 11h de hoje
@@ -452,7 +458,7 @@ Funcionalidade: Agendar corte na Varanda
     Dado que Ana já fez 10 cortes
     Quando Ana marca o horário de 10h de hoje
     E Ana abre a parte "Fidelidade"
-    Então aparece "O de ter 10/3 é grátis"
+    Então aparece "O corte de ter 10/3 é grátis"
     Quando o Luique confirma o pedido das 10h de hoje
     E são 15h
     E Ana volta pro app
